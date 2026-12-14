@@ -1,0 +1,42 @@
+﻿<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5f7fb">
+  <title>彩数研究所 · 彩票数据分析与选号</title>
+  <link rel="icon" type="image/svg+xml" href="logo.svg">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header><div class="wrap bar">
+    <a class="brand" href="#desk" aria-label="彩数研究所首页"><img src="logo.svg" width="37" height="37" alt="">彩数研究所</a>
+    <nav id="nav" aria-label="页面">
+      <a href="#desk" data-view="desk"><i data-i="dashboard"></i>选号工作台</a>
+      <a href="#history" data-view="history"><i data-i="history"></i>历史开奖</a>
+      <a href="#test" data-view="test"><i data-i="flask"></i>策略回测</a>
+    <a href="#research" data-view="research">模型实验室 V2</a></nav>
+    <div class="head-actions"><button class="plain" data-action="saved"><i data-i="star"></i>我的收藏<span id="savedCount"></span></button><em></em><button class="icon" data-action="help" title="使用说明" aria-label="使用说明"><i data-i="help"></i></button></div>
+  </div></header>
+  <main class="wrap">
+    <div class="choose">
+      <div class="games" id="gameSwitch" role="group" aria-label="选择彩种">
+        <button data-game="ssq"><span class="game-icon double"></span>双色球</button>
+        <button data-game="dlt"><span class="game-icon lotto"><i data-i="lotto"></i></span>大乐透</button>
+        <button data-game="fc3d"><span class="game-icon cube">3D</span>福彩3D</button>
+      </div>
+      <button class="plain data-btn" data-action="data"><span class="status-dot"></span><span id="coverage"></span><i data-i="database"></i>数据管理</button>
+    </div>
+    <div id="app"><div class="card padded">正在读取开奖数据…</div></div>
+    <footer><span><i data-i="shield"></i>开奖独立随机，历史数据和娱乐选号无法预测中奖。请理性参与，未成年人请勿购彩。</span><button class="plain" data-action="help">方法与数据来源<i data-i="arrow"></i></button></footer>
+  </main>
+  <dialog id="dialog" aria-labelledby="dialogTitle"><div class="dialog-head"><h2 id="dialogTitle"></h2><button class="icon" data-action="close" aria-label="关闭"><i data-i="x"></i></button></div><div id="dialogBody"></div></dialog>
+  <div id="toast" role="status"></div>
+  <noscript>请启用 JavaScript 后打开本应用。</noscript>
+  <script src="data/history.js"></script>
+  <script src="engine.js"></script>
+  <script src="data-manager.js"></script>
+  <script src="research.js"></script><script src="app.js"></script>
+</body></html>
+
+

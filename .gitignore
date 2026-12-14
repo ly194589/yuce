@@ -1,0 +1,9 @@
+node_modules/
+.env
+.env.*
+*.tmp
+*.log
+mobile.png
+preview.png
+.vscode/
+.idea/
