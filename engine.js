@@ -100,27 +100,67 @@
     return result.sort((a, b) => a - b);
   }
 
-  // Main zone only. With replacement in 3D, without replacement in SSQ and DLT.
-  function balanced(game, main) {
+  // Each 3D position has an independent pool, sampled without replacement within it.
+  function balanced(game, main, spec = rules[game]) {
     const { min, max } = rules[game][0];
     const size = max - min + 1;
     const k = main.length;
     const odd = main.reduce((s, n) => s + n % 2, 0);
     if (Math.abs(2 * odd - k) > 1) return false;
     const mean = k * (min + max) / 2;
-    const correction = game === 'fc3d' ? 1 : (size - k) / (size - 1);
-    const variance = k * (size * size - 1) / 12 * correction;
+    const fields = game === 'fc3d' ? spec : [spec[0]];
+    const variance = fields.reduce((sum, field) => sum +
+      field.k * (size * size - 1) / 12 * (size - field.k) / (size - 1), 0);
     return Math.abs(main.reduce((a, b) => a + b, 0) - mean) <= Math.sqrt(variance);
   }
 
-  function sampleTicket(game, mode, weights, random) {
-    const spec = rules[game];
+  function samplePool(game, spec, mode, weights, random) {
     for (let attempt = 0; attempt < 1000; attempt++) {
       const picks = spec.map((zone, i) => sample(zone, weights[i], random));
-      const pair = game === 'fc3d' ? [picks.flat(), []] : picks;
-      if (mode !== 'balanced' || balanced(game, pair[0])) return pair;
+      if (mode !== 'balanced' || balanced(game, game === 'fc3d' ? picks.flat() : picks[0], spec)) return picks;
     }
     throw new Error('生成均衡组合失败，请重试');
+  }
+
+  function sampleTicket(game, mode, weights, random) {
+    const picks = samplePool(game, rules[game], mode, weights, random);
+    return game === 'fc3d' ? [picks.flat(), []] : picks;
+  }
+
+  function initialWeights(game, rows, mode, window, seed) {
+    const weights = weightsFor(rules[game], mode, seed);
+    if (mode === 'weighted') {
+      for (let i = Math.max(0, rows.length - window); i < rows.length; i++) {
+        update(game, weights, rows[i], 1);
+      }
+    }
+    return weights;
+  }
+
+  // Share the single-ticket sampler and rolling counts with multi-number pools.
+  function createPoolSampler(game, rows, { sizes, mode = 'weighted', window = 100, element = '木' }) {
+    const fields = zones(game);
+    checkMode(mode);
+    positive(window);
+    if (mode === 'mystic' && !Object.hasOwn(tails, element)) throw new RangeError('未知五行元素');
+    if (!Array.isArray(sizes) || sizes.length !== fields.length) throw new RangeError('分区数量有误');
+    const spec = fields.map((zone, i) => {
+      const k = sizes[i];
+      if (!Number.isInteger(k) || k < zone.k || k > zone.max - zone.min + 1) throw new RangeError('分区选号数有误');
+      return { ...zone, k };
+    });
+    const weights = initialWeights(game, rows, mode, window, element);
+    return {
+      batch(seed) {
+        const random = randomSource(game, seed);
+        return () => samplePool(game, spec, mode, weights, random);
+      },
+      advance(outgoing, incoming) {
+        if (mode !== 'weighted') return;
+        update(game, weights, outgoing, -1);
+        update(game, weights, incoming, 1);
+      }
+    };
   }
 
   // For very skewed 3D data, draw directly from the remaining finite support
@@ -145,7 +185,7 @@
   }
 
   function generate(game, rows, { mode = 'weighted', window = 100, count = 1, seed } = {}) {
-    const spec = zones(game);
+    zones(game);
     checkMode(mode);
     positive(count);
     positive(window);
@@ -153,12 +193,7 @@
       throw new RangeError('注数超过当前模式的不同组合总数');
     }
     const random = randomSource(game, seed);
-    const weights = weightsFor(spec, mode, seed);
-    if (mode === 'weighted') {
-      for (let i = Math.max(0, rows.length - window); i < rows.length; i++) {
-        update(game, weights, rows[i], 1);
-      }
-    }
+    const weights = initialWeights(game, rows, mode, window, seed);
     const results = [], seen = new Set();
     let duplicates = 0;
     while (results.length < count) {
@@ -206,10 +241,7 @@
     const records = [];
     if (start >= rows.length) return { mean: null, expected, low: null, high: null, records };
 
-    const weights = weightsFor(spec, mode);
-    if (mode === 'weighted') {
-      for (let i = start - window; i < start; i++) update(game, weights, rows[i], 1);
-    }
+    const weights = initialWeights(game, rows.slice(start - window, start), mode, window);
     let sum = 0;
     for (let i = start; i < rows.length; i++) {
       // Neither the tested row nor any future row affects this prediction.
@@ -232,7 +264,7 @@
     };
   }
 
-  const api = Object.freeze({ zones, stats, generate, backtest });
+  const api = Object.freeze({ zones, stats, generate, backtest, createPoolSampler });
   if (typeof window !== 'undefined') window.Lab = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })();

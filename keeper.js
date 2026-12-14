@@ -35,7 +35,7 @@ function initKeeper({root,game,draws,forecast,research,modal,close,toast,esc,dow
  const K=Keeper,storage='cai-keeper-1',sim={},draft={},names={ssq:'双色球',dlt:'大乐透',fc3d:'福彩3D'};
  const pct=p=>p===null?'待开奖':(p*100).toFixed(3)+'%';
  const format=(p,g=game())=>p.map(a=>a.map(n=>g==='fc3d'?n:String(n).padStart(2,'0')).join(' ')).join(g==='fc3d'?' / ':' + ');
- const toPool=t=>game()==='fc3d'?t[0].map(n=>[n]):t.map(a=>a.slice());
+ const toPool=t=>game()==='fc3d'&&t.length===2?t[0].map(n=>[n]):t.map(a=>a.slice());
  const empty=()=>K.specs[game()].map(()=>[]);
  let plans=[],limit=500,seed=20261214,blocked=false;
  try{plans=JSON.parse(localStorage.getItem(storage)||'[]');if(!Array.isArray(plans)||!plans.every(p=>Object.hasOwn(names,p.g)&&K.count(p.g,p.pool)&&typeof p.after==='string'&&(!p.end||typeof p.end==='string')))throw Error()}catch{plans=[];blocked=true}

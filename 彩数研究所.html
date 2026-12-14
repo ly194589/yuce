@@ -47,6 +47,49 @@ nav{gap:24px}nav a[data-view=research]{color:#354fe0}.report details{margin-top:
 
 .guard{color:#285ff0;background:#eff4ff;border-radius:7px;font-size:12px;padding:5px 7px;white-space:nowrap}.kgrid{display:grid;grid-template-columns:1.18fr 1fr;gap:18px;align-items:start}.keep .sub{margin:12px 0}.kzone{margin:18px 0}.kzone>div{display:grid;grid-template-columns:repeat(9,1fr);gap:7px;margin-top:9px}.kzone button{border-radius:50%;aspect-ratio:1;background:#fff2f3;color:#d43148;font-weight:600}.kzone button[aria-pressed=true]{background:#ed4057;color:white}.back button{color:#3164d9;background:#edf4ff}.back button[aria-pressed=true]{background:#285ff0;color:white}.kplan{border-top:1px solid #e7ebf4;padding:14px 0}.kplan strong{display:block;margin:8px 0;font:700 17px/1.6 Arial;color:#285ff0}.kplan .d-actions{margin:8px 0}.kplan small,.kplan p{color:#62738e}.keep table{margin:12px 0}.keep details{line-height:2}.keep .scores{grid-template-columns:1fr 1fr 1fr}.keep .scores div{padding:10px}.keep .scores strong{font-size:17px}.keep .filters{gap:6px}.keep .filters button{font-size:13px;padding:0 10px}.keep .scores div:last-child{grid-column:auto}
 @media(max-width:1140px){nav{gap:14px}.bar{gap:3%}.pick{gap:2%}.pick-actions{gap:0}.pick .num{display:none}}@media(max-width:960px){.kgrid{display:block}.bar{gap:9px}nav a{font-size:12px}nav{gap:10px}.pick .balls{gap:5px}}@media(max-width:790px){nav .svg{display:none}.bar{flex-wrap:wrap;height:auto;padding-top:10px}nav{order:3;width:100%;height:42px;justify-content:space-between;gap:4px}.pick .num{display:none}}@media(max-width:540px){nav a{font-size:11px}nav a[data-view=research]{font-size:0}nav a[data-view=research]:before{content:'实验室';font-size:11px}.kzone>div{gap:5px}.keep .scores strong{font-size:14px}.keep .scores div{padding:9px 4px}.keep .filters button{font-size:12px;padding:0 6px}.pick .balls{gap:3px}.pick .ball{width:6.7vw;height:6.7vw}.guard{padding:5px 4px}.pick-actions .icon{width:23px}.keep h2{font-size:15px}}@media(max-width:370px){nav a{font-size:10px}.pick .ball{width:6.4vw;height:6.4vw}.pick .balls{gap:2px}.pick .plus{font-size:10px}.pick-actions .icon{width:20px}}
+
+/* Compound tickets and like-for-like strategy comparisons. */
+.pool-controls{display:flex;align-items:center;flex-wrap:wrap;gap:10px 18px;background:#f5f8fe;border-radius:12px;padding:12px 14px;margin-top:14px;font-size:13px;color:#536784}
+.pool-controls label{display:flex;align-items:center;gap:7px}
+.pool-controls select{font-weight:600;padding-right:28px}
+.pool-controls strong{color:var(--blue);margin-left:auto;white-space:nowrap}
+.pool-balls,.pool-balls>div{display:grid;gap:7px;min-width:0}
+.pool-balls>div{grid-template-columns:2.2em minmax(0,1fr);align-items:center}
+.pool-balls small,.starred .pool-balls small{margin:0;color:#657793;font-size:12px;white-space:nowrap}
+.pool-balls .balls{flex-wrap:wrap;gap:5px}
+.pool-pick{gap:12px;height:auto;padding:14px 0}
+.pool-pick .pool-balls .ball{width:30px;height:30px;font-size:14px}
+.pool-pick .pick-actions,.starred .icon{flex-shrink:0}
+.starred>div{min-width:0}
+td .pool-balls{min-width:295px}
+.pool-scores.scores{grid-template-columns:1fr 1fr 1.12fr}
+.pool-scores.scores strong{font-variant-numeric:tabular-nums}
+.compare .chosen td{background:#eff5ff}
+.compare td:not(:first-child),.compare th:not(:first-child){text-align:right}
+.compare .link:hover{text-decoration:underline}
+@media(max-width:910px){.pool-mini{order:2}.pick.pool-pick .balls{gap:5px}}
+@media(max-width:600px){
+ .pool-controls{gap:8px;padding:10px;font-size:12px}
+ .pool-controls label{gap:4px}
+ .pool-controls select{padding:0 20px 0 8px;min-width:45px;background-position:right 4px center}
+ .pool-controls:has(#pool2){justify-content:space-between}
+ .pool-pick{flex-wrap:wrap;gap:6px;padding:10px 0}
+ .pool-pick .pool-balls{width:100%}
+ .pool-pick .num{display:none}
+ .pool-pick .pool-balls .ball{width:clamp(24px,7vw,30px);height:clamp(24px,7vw,30px);font-size:13px}
+ .pool-pick .pick-actions{gap:7px}
+ .pool-pick .pick-actions .icon{width:32px;height:32px}
+ .pool-pick .guard{padding:5px 12px}
+ .pool-scores.scores{grid-template-columns:1fr 1fr 1.1fr;gap:5px}
+ .pool-scores.scores div:last-child{grid-column:auto}
+ .pool-scores.scores div{padding:10px 6px;align-content:space-between}
+ .pool-scores.scores strong{font-size:clamp(12px,3.5vw,16px)}
+ .pool-scores.scores label{font-size:11px;line-height:1.4}
+ .compare{font-size:12px}
+ .compare th,.compare td{padding:10px 5px}
+ .compare button.link{font-size:12px}
+}
+@media(max-width:370px){.pool-controls{gap:6px;padding:9px 7px}.pool-scores.scores label{font-size:10px}.pool-scores.scores div{padding:8px 4px}}
 </style>
 </head>
 <body>
@@ -181,27 +224,67 @@ window.DRAW_DATA = {"ssq":[["2003001","2003-02-23",[10,11,12,13,26,28],[11]],["2
     return result.sort((a, b) => a - b);
   }
 
-  // Main zone only. With replacement in 3D, without replacement in SSQ and DLT.
-  function balanced(game, main) {
+  // Each 3D position has an independent pool, sampled without replacement within it.
+  function balanced(game, main, spec = rules[game]) {
     const { min, max } = rules[game][0];
     const size = max - min + 1;
     const k = main.length;
     const odd = main.reduce((s, n) => s + n % 2, 0);
     if (Math.abs(2 * odd - k) > 1) return false;
     const mean = k * (min + max) / 2;
-    const correction = game === 'fc3d' ? 1 : (size - k) / (size - 1);
-    const variance = k * (size * size - 1) / 12 * correction;
+    const fields = game === 'fc3d' ? spec : [spec[0]];
+    const variance = fields.reduce((sum, field) => sum +
+      field.k * (size * size - 1) / 12 * (size - field.k) / (size - 1), 0);
     return Math.abs(main.reduce((a, b) => a + b, 0) - mean) <= Math.sqrt(variance);
   }
 
-  function sampleTicket(game, mode, weights, random) {
-    const spec = rules[game];
+  function samplePool(game, spec, mode, weights, random) {
     for (let attempt = 0; attempt < 1000; attempt++) {
       const picks = spec.map((zone, i) => sample(zone, weights[i], random));
-      const pair = game === 'fc3d' ? [picks.flat(), []] : picks;
-      if (mode !== 'balanced' || balanced(game, pair[0])) return pair;
+      if (mode !== 'balanced' || balanced(game, game === 'fc3d' ? picks.flat() : picks[0], spec)) return picks;
     }
     throw new Error('生成均衡组合失败，请重试');
+  }
+
+  function sampleTicket(game, mode, weights, random) {
+    const picks = samplePool(game, rules[game], mode, weights, random);
+    return game === 'fc3d' ? [picks.flat(), []] : picks;
+  }
+
+  function initialWeights(game, rows, mode, window, seed) {
+    const weights = weightsFor(rules[game], mode, seed);
+    if (mode === 'weighted') {
+      for (let i = Math.max(0, rows.length - window); i < rows.length; i++) {
+        update(game, weights, rows[i], 1);
+      }
+    }
+    return weights;
+  }
+
+  // Share the single-ticket sampler and rolling counts with multi-number pools.
+  function createPoolSampler(game, rows, { sizes, mode = 'weighted', window = 100, element = '木' }) {
+    const fields = zones(game);
+    checkMode(mode);
+    positive(window);
+    if (mode === 'mystic' && !Object.hasOwn(tails, element)) throw new RangeError('未知五行元素');
+    if (!Array.isArray(sizes) || sizes.length !== fields.length) throw new RangeError('分区数量有误');
+    const spec = fields.map((zone, i) => {
+      const k = sizes[i];
+      if (!Number.isInteger(k) || k < zone.k || k > zone.max - zone.min + 1) throw new RangeError('分区选号数有误');
+      return { ...zone, k };
+    });
+    const weights = initialWeights(game, rows, mode, window, element);
+    return {
+      batch(seed) {
+        const random = randomSource(game, seed);
+        return () => samplePool(game, spec, mode, weights, random);
+      },
+      advance(outgoing, incoming) {
+        if (mode !== 'weighted') return;
+        update(game, weights, outgoing, -1);
+        update(game, weights, incoming, 1);
+      }
+    };
   }
 
   // For very skewed 3D data, draw directly from the remaining finite support
@@ -226,7 +309,7 @@ window.DRAW_DATA = {"ssq":[["2003001","2003-02-23",[10,11,12,13,26,28],[11]],["2
   }
 
   function generate(game, rows, { mode = 'weighted', window = 100, count = 1, seed } = {}) {
-    const spec = zones(game);
+    zones(game);
     checkMode(mode);
     positive(count);
     positive(window);
@@ -234,12 +317,7 @@ window.DRAW_DATA = {"ssq":[["2003001","2003-02-23",[10,11,12,13,26,28],[11]],["2
       throw new RangeError('注数超过当前模式的不同组合总数');
     }
     const random = randomSource(game, seed);
-    const weights = weightsFor(spec, mode, seed);
-    if (mode === 'weighted') {
-      for (let i = Math.max(0, rows.length - window); i < rows.length; i++) {
-        update(game, weights, rows[i], 1);
-      }
-    }
+    const weights = initialWeights(game, rows, mode, window, seed);
     const results = [], seen = new Set();
     let duplicates = 0;
     while (results.length < count) {
@@ -287,10 +365,7 @@ window.DRAW_DATA = {"ssq":[["2003001","2003-02-23",[10,11,12,13,26,28],[11]],["2
     const records = [];
     if (start >= rows.length) return { mean: null, expected, low: null, high: null, records };
 
-    const weights = weightsFor(spec, mode);
-    if (mode === 'weighted') {
-      for (let i = start - window; i < start; i++) update(game, weights, rows[i], 1);
-    }
+    const weights = initialWeights(game, rows.slice(start - window, start), mode, window);
     let sum = 0;
     for (let i = start; i < rows.length; i++) {
       // Neither the tested row nor any future row affects this prediction.
@@ -313,7 +388,7 @@ window.DRAW_DATA = {"ssq":[["2003001","2003-02-23",[10,11,12,13,26,28],[11]],["2
     };
   }
 
-  const api = Object.freeze({ zones, stats, generate, backtest });
+  const api = Object.freeze({ zones, stats, generate, backtest, createPoolSampler });
   if (typeof window !== 'undefined') window.Lab = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })();
@@ -493,85 +568,6 @@ window.DRAW_DATA = {"ssq":[["2003001","2003-02-23",[10,11,12,13,26,28],[11]],["2
 </script>
   <script>
 'use strict';
-const Research=(()=>{
- const names={bayes:'贝叶斯平滑',markov:'马尔可夫转移',decay:'指数衰减',forest:'在线随机树集成',mix:'四模型融合',weighted:'一版频次加权',random:'均匀随机',symbol:'五行与卦数'};
- const cache=new WeakMap();
- function rng(n){return ()=>{n=(Math.imul(n,1664525)+1013904223)>>>0;return n/4294967296}}
- function run(g,rows){
-  if(cache.has(rows))return cache.get(rows);
-  const L=typeof window==='undefined'?require('./engine.js'):window.Lab;
-  const spec=L.zones(g), start=rows.length-1000, mid=start+500;
-  if(start<400)throw Error('至少需要 1400 期开奖');
-  const split=t=>g==='fc3d'?t[0].map(n=>[n]):t;
-  const join=a=>g==='fc3d'?[a.flat(),[]]:a;
-  const state=spec.map(({min,max,k},z)=>{
-   const rand=rng(9876+z),p=k/(max-min+1);
-   const cells=Array.from({length:max-min+1},(_,i)=>({n:i+min,c:0,recent:0,e:p,last:0,gap:0,trans:[0,0],seen:[0,0]}));
-   const trees=Array.from({length:32},()=>({tests:Array.from({length:4},()=>{const f=Math.floor(rand()*5);return [f,rand()*[1,24,10,40,0.6][f]]}),yes:new Float64Array(16),total:new Float64Array(16)}));
-   return {cells,p,trees,rand};
-  });
-  const out=Object.fromEntries(Object.keys(names).map(key=>[key,{key,train:0,test:0,hist:Array(8).fill(0),log:[]}]));
-  const history=rows.map(r=>split(r.slice(2)));
-  const weighted=L.backtest(g,rows,{mode:'weighted',count:1000,window:100});
-  const random=L.backtest(g,rows,{mode:'random',count:1000,window:100});
-  let ranks;
-  for(let i=0;i<=rows.length;i++){
-   // Snapshot all features for a zone before incorporating any outcome from this draw.
-   ranks=state.map(({cells,p,trees,rand},z)=>{
-    const scores=cells.map(c=>{
-     const x=[c.last,c.gap,c.recent,c.c,c.e];
-     let forest=0;
-     for(const t of trees){let leaf=0;for(const [f,v] of t.tests)leaf=2*leaf+Number(x[f]>v);forest+=(t.yes[leaf]+50*p)/(t.total[leaf]+50);t.leaf=leaf}
-     forest/=trees.length;
-     const bayes=(c.c+30*p)/130,markov=(c.trans[c.last]+30*p)/(c.seen[c.last]+30);
-     return {n:c.n,bayes,markov,decay:c.e,forest,mix:(bayes+markov+c.e+forest)/4,leaves:trees.map(t=>t.leaf)};
-    });
-    if(i<rows.length)cells.forEach((c,j)=>{
-     const y=+history[i][z].includes(c.n);
-     trees.forEach((t,a)=>{const l=scores[j].leaves[a];if(rand()<.7){t.total[l]++;t.yes[l]+=y}});
-     c.trans[c.last]+=y;c.seen[c.last]++;c.last=y;c.gap=y?0:c.gap+1;
-     c.e+=.055*(y-c.e);c.c+=y-Number(i>=100&&history[i-100][z].includes(c.n));
-     c.recent+=y-Number(i>=10&&history[i-10][z].includes(c.n));
-    });return scores;
-   });
-   if(i<start)continue;
-   for(const model of Object.values(out)){
-    const key=model.key,prev=rows[i-1];let ticket;
-    if(key==='symbol'){
-     const d=new Date(prev[1]+'T00:00:00Z'),v=Number(prev[0].slice(-3))+d.getUTCDate()+d.getUTCMonth()+1;
-     ticket=L.generate(g,[],{mode:'mystic',seed:prev[1]+'|'+v%8+'|'+'木火土金水'[v%5]})[0];
-    }else if(key==='weighted'||key==='random'){
-     ticket=i===rows.length?L.generate(g,rows,{mode:key,seed:'roll-v1|'+prev[0]})[0]:(key==='random'?random:weighted).records[i-start].ticket;
-    }else ticket=join(ranks.map((a,z)=>a.slice().sort((x,y)=>y[key]-x[key]||x.n-y.n).slice(0,spec[z].k).map(x=>x.n).sort((a,b)=>a-b)));
-    if(i===rows.length){model.next=ticket;continue}
-    const hits=split(ticket).reduce((s,a,z)=>s+a.filter(n=>history[i][z].includes(n)).length,0);
-    if(i<mid)model.train+=hits;else{model.test+=hits;model.hist[hits]++}
-    model.log.push({id:rows[i][0],ticket,hits,actual:rows[i].slice(2)});
-   }
-  }
-  const best=Object.values(out).slice(0,5).sort((a,b)=>b.train-a.train)[0];
-  const baseline=L.backtest(g,rows,{mode:'random',count:500});
-  const runs=Array.from({length:30},(_,r)=>{
-   let n=0;const roll=rng(7654+7919*r);
-   for(let i=mid;i<rows.length;i++)spec.forEach(({min,max,k},z)=>{
-    const a=new Set();while(a.size<k)a.add(min+Math.floor(roll()*(max-min+1)));
-    for(const v of history[i][z])n+=Number(a.has(v));
-   });return n/500;
-  });
-  const res={out,best,baseline,runs,spec,split,join};cache.set(rows,res);return res;
- }
- function cover(res,key,count){
-  const first=res.out[key].next;
-  const pools=res.split(first).map((a,z)=>{const {min,max}=res.spec[z];const rest=Array.from({length:max-min+1},(_,i)=>min+i).filter(v=>!a.includes(v));const roll=rng(751+z+a.reduce((s,x)=>s*31+x,0));for(let i=rest.length-1;i>0;i--){const j=Math.floor(roll()*(i+1));[rest[i],rest[j]]=[rest[j],rest[i]]}return [...a,...rest]});
-  return Array.from({length:count},(_,i)=>res.join(pools.map((pool,z)=>Array.from({length:res.spec[z].k},(_,j)=>pool[(i*res.spec[z].k+j)%pool.length]).sort((a,b)=>a-b))));
- }
- return {run,names,cover};
-})();
-if(typeof module!=='undefined')module.exports=Research;
-
-
-</script><script>
-'use strict';
 const Keeper=(()=>{
  const specs={ssq:[[33,6],[16,1]],dlt:[[35,5],[12,2]],fc3d:[[10,1],[10,1],[10,1]]};
  function choose(n,k){if(k<0||k>n)return 0;let v=1;for(let i=1;i<=k;i++)v=v*(n-i+1)/i;return v}
@@ -608,7 +604,7 @@ function initKeeper({root,game,draws,forecast,research,modal,close,toast,esc,dow
  const K=Keeper,storage='cai-keeper-1',sim={},draft={},names={ssq:'双色球',dlt:'大乐透',fc3d:'福彩3D'};
  const pct=p=>p===null?'待开奖':(p*100).toFixed(3)+'%';
  const format=(p,g=game())=>p.map(a=>a.map(n=>g==='fc3d'?n:String(n).padStart(2,'0')).join(' ')).join(g==='fc3d'?' / ':' + ');
- const toPool=t=>game()==='fc3d'?t[0].map(n=>[n]):t.map(a=>a.slice());
+ const toPool=t=>game()==='fc3d'&&t.length===2?t[0].map(n=>[n]):t.map(a=>a.slice());
  const empty=()=>K.specs[game()].map(()=>[]);
  let plans=[],limit=500,seed=20261214,blocked=false;
  try{plans=JSON.parse(localStorage.getItem(storage)||'[]');if(!Array.isArray(plans)||!plans.every(p=>Object.hasOwn(names,p.g)&&K.count(p.g,p.pool)&&typeof p.after==='string'&&(!p.end||typeof p.end==='string')))throw Error()}catch{plans=[];blocked=true}
@@ -675,7 +671,199 @@ function initKeeper({root,game,draws,forecast,research,modal,close,toast,esc,dow
  return render;
 }
 
-</script><script>
+</script>
+  <script>
+'use strict';
+
+const Compound = (() => {
+  const L = typeof window === 'undefined' ? require('./engine.js') : window.Lab;
+  const K = typeof window === 'undefined' ? require('./keeper.js') : Keeper;
+  const maxSizes = Object.freeze({
+    ssq: Object.freeze([12, 8]),
+    dlt: Object.freeze([11, 8]),
+    fc3d: Object.freeze([9, 9, 9])
+  });
+
+  // Counts and fair-draw odds depend on the sizes only. A representative pool
+  // also supplies these quantities when the archive is too short to backtest.
+  function shape(game, sizes) {
+    const spec = L.zones(game);
+    if (!Array.isArray(sizes) || sizes.length !== spec.length ||
+        spec.some(({ k }, i) => !Number.isInteger(sizes[i]) || sizes[i] < k || sizes[i] > maxSizes[game][i])) {
+      throw new RangeError('复式分区选号数量有误');
+    }
+    if (spec.every(({ k }, i) => sizes[i] === k)) throw new RangeError('复式至少一个区或位置需多选号码');
+    return spec.map(({ min }, i) => Array.from({ length: sizes[i] }, (_, n) => min + n));
+  }
+
+  function generate(game, rows, options = {}) {
+    const { sizes, seed, count = 1 } = options;
+    shape(game, sizes);
+    if (!Number.isSafeInteger(count) || count < 1 || count > 10) throw new RangeError('每批可生成 1 至 10 组复式');
+    const draw = L.createPoolSampler(game, rows, options).batch(seed);
+    const pools = new Map();
+    for (let i = 0; pools.size < count && i < 10000; i++) {
+      const pool = draw();
+      pools.set(JSON.stringify(pool), pool);
+    }
+    if (pools.size < count) throw new RangeError('无法生成足够的不同组合，请减少组数');
+    return [...pools.values()];
+  }
+
+  function backtest(game, rows, options = {}) {
+    const { sizes, count = 100, window = 100 } = options;
+    const sample = shape(game, sizes);
+    if (!Number.isSafeInteger(count) || count < 1 || !Number.isSafeInteger(window) || window < 1) {
+      throw new RangeError('回测期数和窗口必须为正整数');
+    }
+    const start = Math.max(window, rows.length - count);
+    const sampler = L.createPoolSampler(game, rows.slice(start - window, start), options);
+    const records = [];
+    let hits = 0, winning = 0;
+    for (let i = start; i < rows.length; i++) {
+      // Freeze the prediction before inspecting this draw. Only this result
+      // and older draws may then be used for the next prediction.
+      const pool = sampler.batch('roll-v1|' + rows[i - 1][0])();
+      const row = rows[i];
+      const winners = K.check(game, pool, row);
+      if (winners > 0) hits++;
+      winning += winners;
+      records.push({ issue: row[0], date: row[1], pool, actual: row.slice(2), winning: winners });
+      sampler.advance(rows[i - window], row);
+    }
+    return {
+      records, tickets: K.count(game, sample), hits, winning,
+      rate: records.length ? hits / records.length : null, expected: K.odds(game, sample)
+    };
+  }
+
+  return Object.freeze({ generate, backtest, maxSizes });
+})();
+if (typeof module !== 'undefined' && module.exports) module.exports = Compound;
+
+</script>
+  <script>
+'use strict';
+const Research=(()=>{
+ const names={bayes:'贝叶斯平滑',markov:'马尔可夫转移',decay:'指数衰减',forest:'在线随机树集成',mix:'四模型融合',weighted:'一版频次加权',random:'均匀随机',symbol:'五行与卦数'};
+ const candidates=['bayes','markov','decay','forest','mix'];
+ const cache=new WeakMap();
+ function rng(n){return ()=>{n=(Math.imul(n,1664525)+1013904223)>>>0;return n/4294967296}}
+ // Changing the ticket size only changes the cutoff in each pre-draw ranking.
+ function fit(spec,history,start){
+  const state=spec.map(({min,max,k},z)=>{
+   const rand=rng(9876+z),p=k/(max-min+1);
+   const cells=Array.from({length:max-min+1},(_,i)=>({n:i+min,c:0,recent:0,e:p,last:0,gap:0,trans:[0,0],seen:[0,0]}));
+   const trees=Array.from({length:32},()=>({tests:Array.from({length:4},()=>{const f=Math.floor(rand()*5);return [f,rand()*[1,24,10,40,0.6][f]]}),yes:new Float64Array(16),total:new Float64Array(16)}));
+   return {cells,p,trees,rand};
+  });
+  const rankings=Object.fromEntries(candidates.map(key=>[key,[]]));
+  for(let i=0;i<=history.length;i++){
+   // Snapshot all features for a zone before incorporating any outcome from this draw.
+   const ranks=state.map(({cells,p,trees,rand},z)=>{
+    const scores=cells.map(c=>{
+     const x=[c.last,c.gap,c.recent,c.c,c.e];
+     let forest=0;
+     for(const t of trees){let leaf=0;for(const [f,v] of t.tests)leaf=2*leaf+Number(x[f]>v);forest+=(t.yes[leaf]+50*p)/(t.total[leaf]+50);t.leaf=leaf}
+     forest/=trees.length;
+     const bayes=(c.c+30*p)/130,markov=(c.trans[c.last]+30*p)/(c.seen[c.last]+30);
+     return {n:c.n,bayes,markov,decay:c.e,forest,mix:(bayes+markov+c.e+forest)/4,leaves:trees.map(t=>t.leaf)};
+    });
+    if(i<history.length)cells.forEach((c,j)=>{
+     const y=+history[i][z].includes(c.n);
+     trees.forEach((t,a)=>{const l=scores[j].leaves[a];if(rand()<.7){t.total[l]++;t.yes[l]+=y}});
+     c.trans[c.last]+=y;c.seen[c.last]++;c.last=y;c.gap=y?0:c.gap+1;
+     c.e+=.055*(y-c.e);c.c+=y-Number(i>=100&&history[i-100][z].includes(c.n));
+     c.recent+=y-Number(i>=10&&history[i-10][z].includes(c.n));
+    });return scores;
+   });
+   if(i<start)continue;
+   for(const key of candidates){
+    rankings[key].push(ranks.map(a=>a.slice().sort((x,y)=>y[key]-x[key]||x.n-y.n).map(x=>x.n)));
+   }
+  }
+  return rankings;
+ }
+ function run(g,rows,sizes){
+  const L=typeof window==='undefined'?require('./engine.js'):window.Lab;
+  const spec=L.zones(g), start=rows.length-1000, mid=start+500;
+  if(start<400)throw Error('至少需要 1400 期开奖');
+  const multi=sizes!==undefined;
+  const sampler=multi?(typeof window==='undefined'?require('./compound.js'):Compound):L;
+  const checker=multi?(typeof window==='undefined'?require('./keeper.js'):Keeper):null;
+  const split=t=>g==='fc3d'?t[0].map(n=>[n]):t;
+  const join=a=>g==='fc3d'?[a.flat(),[]]:a;
+  let entry=cache.get(rows);
+  if(!entry||entry.g!==g||entry.start!==start||entry.last!==rows.at(-1)){
+   entry={g,start,last:rows.at(-1)};
+   cache.set(rows,entry);
+  }
+  if(!multi&&entry.single)return entry.single;
+  if(multi&&entry.compound&&Array.isArray(sizes)&&entry.sizes.length===sizes.length&&entry.sizes.every((n,i)=>sizes[i]===n))return entry.compound;
+
+  const weighted=sampler.backtest(g,rows,{mode:'weighted',sizes,count:1000,window:100});
+  const random=sampler.backtest(g,rows,{mode:'random',sizes,count:1000,window:100});
+  const history=entry.history??=rows.map(r=>split(r.slice(2)));
+  const rankings=entry.rankings??=fit(spec,history,start);
+  const out=Object.fromEntries(Object.keys(names).map(key=>[key,multi?
+   {key,train:0,test:0,winning:0,log:[]}:{key,train:0,test:0,hist:Array(8).fill(0),log:[]}]));
+  for(let i=start;i<=rows.length;i++){
+   for(const model of Object.values(out)){
+    const key=model.key,prev=rows[i-1];let ticket;
+    if(key==='symbol'){
+     const d=new Date(prev[1]+'T00:00:00Z'),v=Number(prev[0].slice(-3))+d.getUTCDate()+d.getUTCMonth()+1;
+     const element='木火土金水'[v%5];
+     ticket=sampler.generate(g,[],{mode:'mystic',sizes,element,seed:prev[1]+'|'+v%8+'|'+element})[0];
+    }else if(key==='weighted'||key==='random'){
+     const record=(key==='random'?random:weighted).records[i-start];
+     ticket=i===rows.length?sampler.generate(g,rows,{mode:key,sizes,seed:'roll-v1|'+prev[0]})[0]:multi?record.pool:record.ticket;
+    }else{
+     const pool=rankings[key][i-start].map((a,z)=>a.slice(0,multi?sizes[z]:spec[z].k).sort((a,b)=>a-b));
+     ticket=multi?pool:join(pool);
+    }
+    if(i===rows.length){model.next=ticket;continue}
+    if(multi){
+     const winning=checker.check(g,ticket,rows[i]);
+     if(i<mid)model.train+=Number(winning>0);
+     else{model.test+=Number(winning>0);model.winning+=winning}
+     model.log.push({id:rows[i][0],ticket,winning,actual:rows[i].slice(2)});
+     continue;
+    }
+    const hits=split(ticket).reduce((s,a,z)=>s+a.filter(n=>history[i][z].includes(n)).length,0);
+    if(i<mid)model.train+=hits;else{model.test+=hits;model.hist[hits]++}
+    model.log.push({id:rows[i][0],ticket,hits,actual:rows[i].slice(2)});
+   }
+  }
+  const best=candidates.map(key=>out[key]).sort((a,b)=>b.train-a.train)[0];
+  if(multi){
+   // Retain only the most recent size, even after many changes to the controls.
+   entry.sizes=sizes.slice();
+   entry.compound={out,best,tickets:weighted.tickets,expected:weighted.expected};
+   return entry.compound;
+  }
+  const baseline=L.backtest(g,rows,{mode:'random',count:500});
+  const runs=Array.from({length:30},(_,r)=>{
+   let n=0;const roll=rng(7654+7919*r);
+   for(let i=mid;i<rows.length;i++)spec.forEach(({min,max,k},z)=>{
+    const a=new Set();while(a.size<k)a.add(min+Math.floor(roll()*(max-min+1)));
+    for(const v of history[i][z])n+=Number(a.has(v));
+   });return n/500;
+  });
+  entry.single={out,best,baseline,runs,spec,split,join};
+  return entry.single;
+ }
+ function cover(res,key,count){
+  const first=res.out[key].next;
+  const pools=res.split(first).map((a,z)=>{const {min,max}=res.spec[z];const rest=Array.from({length:max-min+1},(_,i)=>min+i).filter(v=>!a.includes(v));const roll=rng(751+z+a.reduce((s,x)=>s*31+x,0));for(let i=rest.length-1;i>0;i--){const j=Math.floor(roll()*(i+1));[rest[i],rest[j]]=[rest[j],rest[i]]}return [...a,...rest]});
+  return Array.from({length:count},(_,i)=>res.join(pools.map((pool,z)=>Array.from({length:res.spec[z].k},(_,j)=>pool[(i*res.spec[z].k+j)%pool.length]).sort((a,b)=>a-b))));
+ }
+ return {run,names,cover};
+})();
+if(typeof module!=='undefined')module.exports=Research;
+
+
+</script>
+  <script>
 (() => {
 'use strict';
 const $ = (query, root = document) => root.querySelector(query);
@@ -725,9 +913,20 @@ if(!data || !window.Lab) {
  root.textContent='缺少开奖数据或统计模块。请完整解压应用文件夹，或打开单文件版。';return;
 }
 const storageKey='cai-lab-star-v1';
-try {const saved=JSON.parse(localStorage.getItem(storageKey)||'[]'); if(Array.isArray(saved)) favorites=saved.filter(x=>Object.hasOwn(names,x.g)&&(Object.hasOwn(modes,x.mode)||x.mode==='v2')&&Array.isArray(x.t)&&x.t.length===2&&x.t.every(a=>Array.isArray(a)&&a.every(Number.isInteger)))} catch {}
+try {
+ const saved=JSON.parse(localStorage.getItem(storageKey)||'[]');
+ if(Array.isArray(saved)) favorites=saved.filter(x=>x && Object.hasOwn(names,x.g) &&
+  (Object.hasOwn(modes,x.mode)||x.mode==='v2') && Array.isArray(x.t) && x.t.every(Array.isArray) &&
+  (x.g==='fc3d' && x.t.length===2 ? x.t[0].length===3 && !x.t[1].length && x.t[0].every(n=>Number.isInteger(n)&&n>=0&&n<=9) : Keeper.count(x.g,x.t)));
+} catch {}
 let g='ssq', mode='weighted', count=5, size=100, zone=0, stat='count', element='木', day=iso(), batch=0;
 let chartType='sum', chartN=30, page=1, query='', year='', testMode='weighted', testN=500, testSize=100;
+let compound=new URLSearchParams(location.search).get('play')==='compound', otherCount=compound?5:1, testElement='木';
+if(compound)count=1;
+const sizes={ssq:[7,2], dlt:[6,3], fc3d:[2,2,2]};
+const pct=value=>value==null?'—':(100*value).toFixed(2)+'%';
+const specLabel=()=>sizes[g].join(g==='fc3d'?' × ':' + ');
+const playSwitch=()=>tabs('play',{single:'单式',compound:'复式'},compound?'compound':'single');
 let tickets=[], result, displayRows=[], timer;
 const rows = () => data[g];
 const is3 = () => g==='fc3d';
@@ -752,19 +951,43 @@ function tabs(key, choices, active) {
 function heading(ico,title,side='') {
  return `<div class="heading"><h2>${icon(ico)}${title}</h2>${side}</div>`;
 }
+function isPool(t,game) {
+ return game==='fc3d'?t.length===3:t.some((a,i)=>a.length>Lab.zones(game)[i].k);
+}
 function balls(t,cls='',game=g) {
  const digit=game==='fc3d';
  const group=(a,k)=>a.map(n=>`<span class="ball ${digit?'digit':k?'blue':''}">${digit?n:pad(n)}</span>`).join('');
+ if(isPool(t,game)) {
+  const fields=Lab.zones(game);
+  return `<div class="pool-balls ${cls}">${t.map((a,i)=>`<div><small>${fields[i].label}</small><div class="balls">${group(a,i)}</div></div>`).join('')}</div>`;
+ }
  return `<div class="balls ${cls}">${group(t[0],0)}${t[1].length?'<span class="plus">+</span>'+group(t[1],1):''}</div>`;
 }
-function textTicket(t,game=g) {return game==='fc3d'?t[0].join(''):t.map(a=>a.map(pad).join(' ')).join(' + ')}
+function textTicket(t,game=g) {
+ if(game==='fc3d')return t.length===3?t.map(a=>a.join(' ')).join(' / '):t[0].join('');
+ return t.map(a=>a.map(pad).join(' ')).join(' + ');
+}
 function keyOf(t,game=g) {return game+textTicket(t,game)}
 const rangeOptions = {30:'近 30 期',100:'近 100 期',300:'近 300 期',500:'近 500 期'};
 const modeIcons = {weighted:'bars',balanced:'balance',random:'random',mystic:'mystic'};
 const limits = {ssq:'81–123',dlt:'69–111',fc3d:'9–18'};
 function generate() {
  const seed = mode==='mystic' ? [day,batch,element].join('|') : undefined;
- tickets=Lab.generate(g,rows(),{mode,window:size,count,seed});
+ tickets=compound ? Compound.generate(g,rows(),{sizes:sizes[g],mode,window:size,count,seed,element})
+                  : Lab.generate(g,rows(),{mode,window:size,count,seed});
+}
+function poolControls(n) {
+ const fields=Lab.zones(g);
+ const controls=fields.map(({k,label},i)=>{
+  // Keep at least one zone expanded when editing compound sizes.
+  const min=sizes[g].some((v,j)=>j!==i && v>fields[j].k)?k:k+1;
+  const options=Object.fromEntries(Array.from({length:Compound.maxSizes[g][i]-min+1},(_,j)=>[min+j,min+j]));
+  return `<label>${label} ${select('pool'+i,label+'个数',options,sizes[g][i])}</label>`;
+ });
+ return `<div class="pool-controls">${controls.join('')}<strong>每组 ${fmt(n)} 注</strong></div>`;
+}
+function testLink() {
+ return `<a href="#test" class="link" data-action="quickTest">查看回测 ${icon('arrow')}</a>`;
 }
 function banner() {
  const [issue,date,main,extra] = rows().at(-1);
@@ -777,21 +1000,22 @@ function banner() {
 function ticketRows() {
  return tickets.map((t,i)=>{
   const saved=favorites.some(f=>keyOf(f.t,f.g)===keyOf(t));
-  return `<div class="pick"><span class="num">${pad(i+1)}</span>${balls(t)}<div class="pick-actions"><button class="guard" data-guard="${i}">守号</button><button class="icon ${saved?'marked':''}" data-star="${i}" title="${saved?'取消收藏':'收藏号码'}" aria-label="第${i+1}组${saved?'取消收藏':'收藏'}" aria-pressed="${saved}">${icon('star')}</button><button class="icon" data-copy="${i}" title="复制号码" aria-label="复制第${i+1}组">${icon('copy')}</button></div></div>`;
+  return `<div class="pick ${compound?'pool-pick':''}"><span class="num">${pad(i+1)}</span>${balls(t)}<div class="pick-actions"><button class="guard" data-guard="${i}">守号</button><button class="icon ${saved?'marked':''}" data-star="${i}" title="${saved?'取消收藏':'收藏号码'}" aria-label="第${i+1}组${saved?'取消收藏':'收藏'}" aria-pressed="${saved}">${icon('star')}</button><button class="icon" data-copy="${i}" title="复制号码" aria-label="复制第${i+1}组">${icon('copy')}</button></div></div>`;
  }).join('');
 }
 function picker() {
  const details = {
   weighted:`近 ${size} 期${is3()?'各位置':'各区'}的频次加 1 作为权重，无法提高中奖概率。`,
-  balanced:`${firstZone()}奇偶数量相差不超过 1，和值范围为 ${limits[g]}。`,
+  balanced:compound?`按${is3()?'三位全部候选数字':firstZone()+'号码池'}控制奇偶与和值，拆分后各注可能不均衡。`:`${firstZone()}奇偶数量相差不超过 1，和值范围为 ${limits[g]}。`,
   random:`${is3()?'各位置独立抽取 0–9，可出现相同数字。':'分区等概率抽取，同一区内号码不重复。'}`,
   mystic:`仅供娱乐 · 尾数 ${elements[element]} 的抽样权重加倍，日期和批次决定随机种子。`
  };
  return `<section class="card picker">
- ${heading('spark','下期参考选号',`<span class="sub rules">${rules[g]}</span>`)}
+ ${heading('spark','下期参考选号',playSwitch())}
+ ${compound?poolControls(Keeper.count(g,tickets[0])):''}
  <div class="modes">${Object.entries(modes).map(([id,label])=>`<button data-mode="${id}" aria-pressed="${mode===id}">${icon(modeIcons[id])}${label}</button>`).join('')}</div>
  ${mode==='mystic'?`<div class="mystic-controls"><input type="date" id="day" value="${day}" min="1900-01-01" max="2200-12-31" aria-label="灵感日期">${tabs('element',Object.fromEntries(Object.keys(elements).map(e=>[e,e])),element)}<small>第 ${batch+1} 批</small></div>`:''}
- <p class="method">${details[mode]}</p>
+ <p class="method">${details[mode]}${compound&&count>1?` 共 ${fmt(count*Keeper.count(g,tickets[0]))} 注，组间可能有重复单注。`:''}${compound&&Keeper.count(g,tickets[0])>100?' 大组合仅供数学分析。':''}</p>
  <div class="picks">${ticketRows()}</div>
  <div class="gen-bottom">${select('count','生成组数',{1:'1 组',3:'3 组',5:'5 组',10:'10 组'},count)}${btn('generate','换一批号码','redo','primary generate')}${btn('copyAll','全部复制','copy','secondary')}</div>
  </section>`;
@@ -834,10 +1058,32 @@ function chart() {
  <div class="chart-values"><span>最近一期 <b>${values.at(-1)}</b></span><span>区间最高 <b>${max}</b></span><span>区间最低 <b>${min}</b></span></div>
  </section>`;
 }
+function miniCard() {
+ return `<section class="card mini${compound?' pool-mini':''}">${heading('flask',compound?'复式策略回测':'历史回测',testLink())}${summary(true)}</section>`;
+}
 function desk() {
- return `${banner()}<div class="desk"><div class="left">${picker()}<section class="card mini">${heading('flask','历史回测',`<a href="#test" class="link" data-action="quickTest">查看回测 ${icon('arrow')}</a>`)}${summary(true)}</section></div><div class="right">${heatmap()}${chart()}</div></div>`;
+ return `${banner()}<div class="desk"><div class="left">${picker()}${miniCard()}</div><div class="right">${heatmap()}${chart()}</div></div>`;
+}
+const prizeNote=()=>({ssq:'中蓝球或至少中 4 个红球，不含福运奖',dlt:'后区全中或两区合计至少中 3 个',fc3d:'按百、十、个位全部相符计直选中奖'})[g];
+function compoundSummary(info, strategy, elem, mini) {
+ const {records,tickets,hits,winning,rate,expected}=info;
+ if(!records.length)return '<p>当前历史不足，请缩短统计窗口。</p>';
+ const title=modes[strategy]+(strategy==='mystic'?'（'+elem+'，娱乐）':'');
+ const delta=(rate-expected)*100;
+ const difference=Math.abs(delta)<.005?'与理论值相差不到 0.01':`比理论值${delta>0?'高':'低'} ${Math.abs(delta).toFixed(2)}`;
+ return `<p class="score-note">${title} · ${specLabel()} · 每期 1 组，${fmt(tickets)} 注${mini?'':` · 第 ${records[0].issue} 至 ${records.at(-1).issue} 期`}</p>
+ <div class="scores pool-scores">
+  <div><label>历史中奖率</label><strong>${pct(rate)}</strong></div>
+  <div><label>同规格理论中奖率</label><strong>${pct(expected)}</strong></div>
+  <div><label>中奖期数 / 回测期数</label><strong>${fmt(hits)} / ${fmt(records.length)}</strong></div>
+ </div>
+ <p class="explain">逐期重新选号，累计 ${fmt(winning)} 注中奖。${mini?'每期只测一组，多组不合并。':`历史中奖率${difference} 个百分点。${prizeNote()}，每期至少一注中奖就计一期。`} 增加注数也会增加投入，中奖率不代表盈利概率。</p>`;
 }
 function summary(mini=false) {
+ if(compound){
+  const info=mini?Compound.backtest(g,rows(),{sizes:sizes[g],mode,window:size,count:500,element}):result;
+  return compoundSummary(info,mini?mode:testMode,mini?element:testElement,mini);
+ }
  const filter=mini?(mode==='mystic'?'weighted':mode):testMode;
  const info=mini?Lab.backtest(g,rows(),{mode:filter,window:size,count:500}):result;
  const {mean,expected,low,high,records}=info;
@@ -855,20 +1101,34 @@ function history() {
  <div id="table">${table()}</div></section>`;
 }
 function test() {
- result=Lab.backtest(g,rows(),{mode:testMode,window:testSize,count:testN});
- return `<section class="card report">${heading('flask','策略回测',btn('help','回测说明','help'))}
- <div class="filters"><label>选号策略 ${select('testMode','选号策略',{weighted:modes.weighted,balanced:modes.balanced,random:modes.random},testMode)}</label><label>回看窗口 ${select('testSize','回看窗口',rangeOptions,testSize)}</label><label>测试区间 ${select('testN','测试区间',{100:'最近 100 期',500:'最近 500 期',1000:'最近 1000 期',99999:'全部可测期数'},testN)}</label></div>
+ const options={mode:testMode,window:testSize,count:testN,sizes:sizes[g],element:testElement};
+ result=compound?Compound.backtest(g,rows(),options):Lab.backtest(g,rows(),options);
+ const strategies=compound?modes:{weighted:modes.weighted,balanced:modes.balanced,random:modes.random};
+ const compare=compound?compareStrategies(options):'';
+ return `<section class="card report">${heading('flask','策略回测',playSwitch())}
+ ${compound?poolControls(result.tickets):''}
+ <div class="filters"><label>选号策略 ${select('testMode','选号策略',strategies,testMode)}</label>${compound&&testMode==='mystic'?`<label>五行 ${select('testElement','五行',Object.fromEntries(Object.keys(elements).map(e=>[e,e])),testElement)}</label>`:''}<label>回看窗口 ${select('testSize','回看窗口',rangeOptions,testSize)}</label><label>测试区间 ${select('testN','测试区间',{30:'最近 30 期',100:'最近 100 期',500:'最近 500 期',1000:'最近 1000 期',99999:'全部可测期数'},testN)}</label>${btn('help','回测说明','help','link')}</div>
  ${summary()}
- <p class="sub">每期保留之前 ${testSize} 期作参考，用上一期的期号生成固定随机种子。${testMode==='weighted'?'权重随历史窗口逐期更新。':'当前策略不使用历史频次，回看窗口只决定起测时间。'}五行灵感仅供娱乐，不参加回测。</p></section>
+ <p class="sub">每期只读取此前 ${testSize} 期，用上期期号生成固定随机种子。${testMode==='weighted'?'权重随历史窗口逐期更新。':'当前策略不使用历史频次，回看窗口只决定起测时间。'}${compound?'按相同常规奖条件回看历史，不计临时派奖。':'单式五行灵感仅供娱乐，不参加回测。'}</p></section>
+ ${compare}
  <section class="card listing">${heading('bars','逐期明细',btn('csv','导出回测 CSV','download','secondary'))}<div id="table">${table()}</div></section>`;
+}
+function compareStrategies(options) {
+ const body=Object.entries(modes).map(([key,name])=>{
+  const r=key===testMode?result:Compound.backtest(g,rows(),{...options,mode:key});
+  return `<tr class="${key===testMode?'chosen':''}"><td><button class="link" data-compare="${key}">${name}${key==='mystic'?' · '+testElement:''}</button></td><td>${pct(r.rate)}</td><td>${fmt(r.hits)}</td><td>${fmt(r.winning)}</td></tr>`;
+ }).join('');
+ return `<section class="card report">${heading('chart','同规格策略对比')}<p class="score-note">同一批 ${fmt(result.records.length)} 期开奖，每种策略每期 ${fmt(result.tickets)} 注。点策略名查看逐期明细。五行仅供娱乐，历史差异可能来自随机波动。</p>
+ <div class="scroll"><table class="compare"><thead><tr><th>选号策略</th><th>历史中奖率</th><th>中奖期数</th><th>中奖注数</th></tr></thead><tbody>${body}</tbody></table></div></section>`;
 }
 function table() {
  const history=view()==='history';
- const cols=history?['期号','开奖日期','开奖号码',firstZone()+'和值','奇偶比','跨度']:['期号','开奖日期','回测选号','实际开奖','命中个数'];
+ const cols=history?['期号','开奖日期','开奖号码',firstZone()+'和值','奇偶比','跨度']:['期号','开奖日期','回测选号','实际开奖',compound?'中奖注数':'命中个数'];
  displayRows=history?rows().filter(([id,d])=>d.startsWith(year)&&(id.includes(query.trim())||d.includes(query.trim()))).reverse():result.records.slice().reverse();
  const total=displayRows.length, pages=Math.max(1,Math.ceil(total/20));page=Math.min(page,pages);
  const body=displayRows.slice((page-1)*20,page*20).map(r=>{
    if(history){const [id,d,a,b]=r;return [id,d,balls([a,b],'tiny'),sum(a),odd(a)+' : '+(a.length-odd(a)),Math.max(...a)-Math.min(...a)]}
+   if(compound)return [r.issue,r.date,balls(r.pool,'tiny'),balls(r.actual,'tiny'),r.winning?`<b class="hit">${fmt(r.winning)}</b>`:'0'];
    return [r.issue,r.date,balls(r.ticket,'tiny'),balls(r.actual,'tiny'),`<b class="hit">${r.hits}</b>`];
  });
  return `<div class="pagination"><span>共 ${fmt(total)} 期</span><button data-page="1" ${page===1?'disabled':''}>首页</button><button data-page="${page-1}" ${page===1?'disabled':''}>上一页</button>${page} / ${pages}<button data-page="${page+1}" ${page===pages?'disabled':''}>下一页</button><button data-page="${pages}" ${page===pages?'disabled':''}>末页</button></div>
@@ -883,7 +1143,7 @@ function render() {
  root.innerHTML=section==='keep'?keepPage():section==='research'?researchPage():section==='desk'?desk():section==='history'?history():test();
 }
 function picksOnly() {
- generate(); $('.picker').outerHTML=picker(); $('.mini').outerHTML=`<section class="card mini">${heading('flask','历史回测',`<a href="#test" class="link" data-action="quickTest">查看回测 ${icon('arrow')}</a>`)}${summary(true)}</section>`;
+ generate(); $('.picker').outerHTML=picker(); $('.mini').outerHTML=miniCard();
 }
 
 function saveStars() {
@@ -896,11 +1156,16 @@ function review(f) {
  if(i<0)return '';
  if(i===a.length-1)return '<div class="review">等待第 '+f.after+' 期之后的首次开奖</div>';
  const [id,,main,extra]=a[i+1];
+ if(isPool(f.t,f.g))return `<div class="review">第 ${id} 期 · 中奖 ${fmt(Keeper.check(f.g,f.t,a[i+1]))} 注 · 开奖 ${textTicket([main,extra],f.g)}</div>`;
  const hits=f.g==='fc3d'?main.filter((d,p)=>d===f.t[0][p]).length:[main,extra].reduce((s,nums,z)=>s+nums.filter(n=>f.t[z].includes(n)).length,0);
  return `<div class="review">第 ${id} 期 · 命中 ${hits} ${f.g==='fc3d'?'位':'个'} · 开奖 ${textTicket([main,extra],f.g)}</div>`;
 }
+function favoriteLabel(f) {
+ const method=modes[f.mode]||'二版组合';
+ return isPool(f.t,f.g)?`${method} · 复式 ${fmt(Keeper.count(f.g,f.t))} 注`:method;
+}
 function showSaved(){
- modal('我的收藏',favorites.length?`<p class="sub">共 ${favorites.length} 组，保存在当前浏览器。</p>${favorites.map((f,i)=>`<div class="starred"><div><small>${names[f.g]} · ${(modes[f.mode]||'二版组合')} · ${esc(f.date)}</small>${balls(f.t,'tiny',f.g)}${review(f)}</div><button class="icon" data-fcopy="${i}" aria-label="复制收藏">${icon('copy')}</button><button class="icon" data-remove="${i}" aria-label="删除收藏">${icon('trash')}</button></div>`).join('')}<div class="d-actions">${btn('saveStars','导出收藏','download','secondary')}</div>`:'<p class="empty">还没有收藏。点击号码右侧的星标，即可在这里查看。</p>');
+ modal('我的收藏',favorites.length?`<p class="sub">共 ${favorites.length} 组，保存在当前浏览器。</p>${favorites.map((f,i)=>`<div class="starred"><div><small>${names[f.g]} · ${favoriteLabel(f)} · ${esc(f.date)}</small>${balls(f.t,'tiny',f.g)}${review(f)}</div><button class="icon" data-fcopy="${i}" aria-label="复制收藏">${icon('copy')}</button><button class="icon" data-remove="${i}" aria-label="删除收藏">${icon('trash')}</button></div>`).join('')}<div class="d-actions">${btn('saveStars','导出收藏','download','secondary')}</div>`:'<p class="empty">还没有收藏。点击号码右侧的星标，即可在这里查看。</p>');
 }
 async function copy(text) {
  try {await navigator.clipboard.writeText(text);toast('号码已复制')}
@@ -912,13 +1177,14 @@ function download(name,content,format) {
 function exportCSV() {
  if(!displayRows.length){toast('当前没有可导出的记录');return}
  const isHistory=view()==='history';
- const columns=isHistory?['期号','开奖日期','开奖号码',firstZone()+'和值','奇偶比','跨度']:['期号','开奖日期','策略','回看期数','回测选号','实际开奖','命中个数'];
+ const columns=isHistory?['期号','开奖日期','开奖号码',firstZone()+'和值','奇偶比','跨度']:compound?['期号','开奖日期','策略','回看期数','复式规格','每期注数','回测选号','实际开奖','中奖注数']:['期号','开奖日期','策略','回看期数','回测选号','实际开奖','命中个数'];
  const list=displayRows.map(r=>{
   if(isHistory){const [id,d,a,b]=r;return [id,d,textTicket([a,b]),sum(a),odd(a)+':'+(a.length-odd(a)),Math.max(...a)-Math.min(...a)]}
+  if(compound)return [r.issue,r.date,modes[testMode]+(testMode==='mystic'?' · '+testElement:''),testSize,specLabel(),result.tickets,textTicket(r.pool),textTicket(r.actual),r.winning];
   return [r.issue,r.date,modes[testMode],testSize,textTicket(r.ticket),textTicket(r.actual),r.hits];
  });
  const csv=[columns,...list].map(row=>row.map(x=>'"'+String(x).replaceAll('"','""')+'"').join(',')).join('\r\n');
- download(names[g]+(isHistory?'历史开奖':'策略回测')+'.csv','\uFEFF'+csv,'text/csv;charset=utf-8');
+ download(names[g]+(isHistory?'历史开奖':compound?'复式策略回测':'策略回测')+'.csv','\uFEFF'+csv,'text/csv;charset=utf-8');
 }
 const source=`<p>数据来自 <a href="https://github.com/ahbencat/futurefortune" rel="noopener" target="_blank">GitHub · FutureFortune</a>（MIT）。根据上海福彩公告补录了 2026 年 12 月 13 日的<a href="https://www.swlc.net.cn/lottery/ssq.html?limit=30&amp;view=previous" target="_blank" rel="noopener">双色球</a>与<a href="https://www.swlc.net.cn/lottery/3d.html" target="_blank" rel="noopener">福彩 3D</a>，并校正了四条早期 3D 日期。第三方档案可能滞后，未逐期核对官方公告。</p>`;
 function help(){
@@ -927,7 +1193,9 @@ function help(){
  <h3>怎样看图</h3><p>热力图按当前分区数值的最小值和最大值映射为五档颜色。遗漏是截至最近一期连续未开出的期数。若窗口内未开出，显示该窗口长度为下限。和值、跨度和奇偶比仅统计红球、前区或 3D 三位。跨度等于最大值减最小值。</p>
  <h3>怎样理解回测</h3><p>逐期只读取此前的完整窗口，以彩种、上一期期号生成固定种子，每期模拟一组。回测检验同一选号方法，工作台上刚生成的具体号码不参与过去的开奖。双色球和大乐透按各区交集数量相加，福彩 3D 只计位置和数字都相同的位数。</p>
  <p>独立均匀开奖时，从 N 个号码选 k 个的单区期望命中数为 k²/N。各区超几何方差相加，3D 按三次独立的十分之一命中计算。随机均值的近似 95% 区间为理论期望上下 1.96 倍标准误。多次尝试不同策略和窗口会增加偶然超出区间的机会。</p>
- <h3>单组号码全部命中的理论概率</h3><p>双色球为 1/17,721,088，大乐透为 1/21,425,712，福彩 3D 直选为 1/1,000。同一玩法下每组合法号码的全中概率相同，选号偏好不会提高这个概率。</p><h3>数据来源</h3>${source}`);
+ <h3>复式策略怎样回测</h3><p>在工作台切到复式，选择每区或每位的号码数量，至少有一区多选。均衡策略约束整个红球或前区号码池，3D 则合并三位的候选数字。五行回测固定所选元素，每期用上期期号生成种子，工作台的日期和批次不参与。</p>
+ <p>每期按同一规格重选一组，统计至少中一注常规奖的期数和中奖总注数。各组内有多注共用部分号码，理论中奖率按整组覆盖的开奖组合计算。大额组合仅供数学分析。要回看某组固定号码，请到「守号与复式」。</p>
+ <h3>单式号码全部命中的理论概率</h3><p>双色球为 1/17,721,088，大乐透为 1/21,425,712，福彩 3D 直选为 1/1,000。同一玩法下每组合法单式号码的全中概率相同，选号偏好不会提高这个概率。</p><h3>数据来源</h3>${source}`);
 }
 const total = d => sum(Object.values(d).map(a=>a.length));
 let busy=false;
@@ -982,18 +1250,26 @@ const actions={
  manual,
  help,saved:showSaved,data:()=>dataModal(),close:()=>dialog.close(),
  generate(){batch++;picksOnly()},copyAll:()=>copy(tickets.map(t=>textTicket(t)).join('\n')),
- quickTest(){testMode=mode==='mystic'?'weighted':mode;testSize=size;testN=500},
+ quickTest(){testMode=!compound&&mode==='mystic'?'weighted':mode;testElement=element;testSize=size;testN=500},
  csv:exportCSV,update:()=>changeData('update'),import:()=>$('#infile').click(),
  backup:()=>download('彩数研究所-'+iso()+'.json',JSON.stringify(data),'application/json'),
- saveStars:()=>download('我的收藏.txt',favorites.map(f=>[names[f.g],textTicket(f.t,f.g),(modes[f.mode]||'二版组合'),f.date].join('　')).join('\r\n'),'text/plain;charset=utf-8'),
+ saveStars:()=>download('我的收藏.txt',favorites.map(f=>[names[f.g],textTicket(f.t,f.g),favoriteLabel(f),f.date].join('　')).join('\r\n'),'text/plain;charset=utf-8'),
  reset(){modal('恢复内置记录',`<p>将移除当前浏览器追加的开奖记录，保留所有收藏。建议先导出备份。</p><div class="d-actions">${btn('confirm','确认恢复','','primary')}${btn('data','取消','','secondary')}</div>`)},
  confirm:()=>changeData('reset')
 };
 function cellInfo(el){$('#cellInfo').textContent=el.getAttribute('aria-label').replace(/^\S+ /,'').replace('　',' · ')}
 document.addEventListener('click',e=>{
- const b=e.target.closest('button,a[data-action]');if(!b||b.disabled)return;
+ const b=e.target.closest('button,a[data-action],a[data-view]');if(!b||b.disabled)return;
  const d=b.dataset;
+ if(d.view==='test'&&view()==='desk')actions.quickTest();
  if(d.action)return actions[d.action]?.();
+ if(d.play){
+  if(compound===(d.play==='compound'))return;
+  compound=d.play==='compound';[count,otherCount]=[otherCount,count];
+  if(!compound&&testMode==='mystic')testMode='weighted';
+  page=1;batch=0;generate();render();return;
+ }
+ if(d.compare){testMode=d.compare;page=1;render();return}
  if(d.game){if(g===d.game)return;g=d.game;year=query='';page=1;zone=0;batch=0;generate();render()}
  if(d.mode){mode=d.mode;batch=0;picksOnly()}
  if(d.element){element=d.element;batch=0;picksOnly()}
@@ -1008,6 +1284,9 @@ document.addEventListener('click',e=>{
 });
 document.addEventListener('change',e=>{
  const el=e.target,v=el.value;
+ if(/^pool[0-2]$/.test(el.id)){
+  sizes[g][Number(el.id.at(-1))]=+v;page=1;batch=0;generate();render();return;
+ }
  switch(el.id){
   case 'size': size=+v;if(mode==='weighted')generate();render();break;
   case 'count':count=+v;picksOnly();break;
@@ -1015,6 +1294,7 @@ document.addEventListener('change',e=>{
   case 'chartN':chartN=+v;$('.trend').outerHTML=chart();break;
   case 'testSize':testSize=+v;page=1;render();break;
   case 'testMode':testMode=v;page=1;render();break;
+  case 'testElement':testElement=v;page=1;render();break;
   case 'testN':testN=+v;page=1;render();break;
   case 'year':year=v;page=1;$('#table').innerHTML=table();break;
   case 'infile':if(el.files.length)changeData('file',el.files[0]);break;
@@ -1032,31 +1312,58 @@ document.addEventListener('pointerover',e=>{
 dialog.addEventListener('click',e=>{if(e.target===dialog){const r=dialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dialog.close()}});
 window.addEventListener('hashchange',()=>{page=1;render();window.scrollTo(0,0)});
 let researchKey='',amount=1;
+const researchResults=()=>Research.run(g,rows(),compound?sizes[g]:undefined);
+function researchPools({out,best,tickets,expected}) {
+ const current=out[researchKey]||best, names2=Research.names;
+ const rate=n=>pct(n/500);
+ const comparison=Object.values(out).map(m=>`<tr class="${m===current?'chosen':''}">
+  <td><button class="link" data-model="${m.key}">${names2[m.key]}${m===best?' · 入选':''}</button></td>
+  <td>${rate(m.train)}</td><td>${rate(m.test)}</td><td>${m.test} / 500</td><td>${fmt(m.winning)}</td></tr>`).join('');
+ return `<section class="card report">${heading('flask','模型实验室 · V2',playSwitch())}
+ ${poolControls(tickets)}
+ <p class="score-note">${names[g]} · 前 500 期（${best.log[0].id} 至 ${best.log[499].id}）按中奖期数筛选前五种模型，后 500 期（${best.log[500].id} 至 ${best.log.at(-1).id}）检验入选模型。每期只用此前数据选一组复式。</p>
+ <div class="scores pool-scores"><div><label>入选模型 · ${names2[best.key]}</label><strong>${rate(best.test)}</strong></div><div><label>同规格理论中奖率</label><strong>${pct(expected)}</strong></div><div><label>检验段中奖期数</label><strong>${best.test} / 500</strong></div></div>
+ <p class="explain">${prizeNote()}。按每期至少一注中常规奖统计。历史差异可能来自随机波动，中奖率不代表盈利概率。</p></section>
+ <section class="card report">${heading('spark','下期参考复式',btn('copyResearch','复制号码','copy','secondary'))}
+ <div class="filters"><label>选号模型 ${select('researchKey','模型',names2,current.key)}</label><span>检验段中奖率 ${rate(current.test)}</span></div>
+ <div class="pick pool-pick">${balls(current.next)}<div class="pick-actions"><button class="guard" data-guardr="0">守号</button><button class="icon" data-rsave="0" aria-label="收藏复式号码">${icon('star')}</button></div></div></section>
+ <section class="card report">${heading('bars','复式模型对比',btn('researchCSV','导出逐期明细','download','secondary'))}
+ <p class="score-note">点模型名可切换上方参考号码。筛选段同分时取表中靠前者，最后三项为对照。五行与卦数仅供娱乐。</p>
+ <div class="scroll"><table class="compare"><thead><tr><th>模型</th><th>筛选段中奖率</th><th>检验段中奖率</th><th>检验段中奖期数</th><th>检验段中奖注数</th></tr></thead><tbody>${comparison}</tbody></table></div></section>`;
+}
 function researchPage(){
- const r=Research.run(g,rows()), {out,best,baseline:b,runs}=r;
+ const r=researchResults();
+ if(compound)return researchPools(r);
+ const {out,best,baseline:b,runs}=r;
  const names2=Research.names, current=out[researchKey]||best;
  const list=Research.cover(r,current.key,amount), mean=v=>(v/500).toFixed(3);
  const within=best.test/500>=b.low&&best.test/500<=b.high;
- return `<section class="card report">${heading('flask','模型实验室 · V2',btn('researchCSV','导出逐期明细','download','secondary'))}
+ return `<section class="card report">${heading('flask','模型实验室 · V2',playSwitch())}
  <p class="score-note">${names[g]} · 前 500 期（${best.log[0].id} 至 ${best.log[499].id}）按平均命中选模型，后 500 期（${best.log[500].id} 至 ${best.log.at(-1).id}）检验。每期每个方法只出一组，开奖后再更新模型。</p>
  <div class="scores"><div><label>入选模型 · ${names2[best.key]}</label><strong>${mean(best.test)} 个 / 期</strong></div><div><label>随机理论期望</label><strong>${b.expected.toFixed(3)}</strong></div><div><label>随机均值近似 95% 区间</label><strong>${b.low.toFixed(3)} – ${b.high.toFixed(3)}</strong></div></div>
  <p class="explain">${within?'入选模型在检验期的表现落在随机波动区间内。':'本段结果超出随机区间，仍需在未来开奖中复核。'}30 轮随机对照均值为 ${(sum(runs)/30).toFixed(3)}，各轮从 ${Math.min(...runs).toFixed(3)} 到 ${Math.max(...runs).toFixed(3)}。平均命中数不等于中奖率。</p></section>
- <section class="card report">${heading('bars','同期开奖对比')}<div class="scroll"><table><thead><tr><th>方法</th><th>前段均值</th><th>检验均值</th><th>零命中</th><th>命中 1 个</th><th>命中 2 个</th><th>命中 ≥3 个</th></tr></thead><tbody>${Object.values(out).map(m=>`<tr><td>${names2[m.key]} ${m===best?'<b class="hit">入选</b>':''}</td><td>${mean(m.train)}</td><td><b>${mean(m.test)}</b></td><td>${m.hist[0]}</td><td>${m.hist[1]}</td><td>${m.hist[2]}</td><td>${sum(m.hist.slice(3))}</td></tr>`).join('')}</tbody></table></div>
+ <section class="card report">${heading('bars','同期开奖对比',btn('researchCSV','导出逐期明细','download','secondary'))}<div class="scroll"><table><thead><tr><th>方法</th><th>前段均值</th><th>检验均值</th><th>零命中</th><th>命中 1 个</th><th>命中 2 个</th><th>命中 ≥3 个</th></tr></thead><tbody>${Object.values(out).map(m=>`<tr><td>${names2[m.key]} ${m===best?'<b class="hit">入选</b>':''}</td><td>${mean(m.train)}</td><td><b>${mean(m.test)}</b></td><td>${m.hist[0]}</td><td>${m.hist[1]}</td><td>${m.hist[2]}</td><td>${sum(m.hist.slice(3))}</td></tr>`).join('')}</tbody></table></div>
  <p class="sub">命中分布取检验期，单位为期。只在前五种方法中选优。最后三项为对照，五行与卦数仅供娱乐。</p>
  <details><summary>模型如何选号</summary><p class="sub">贝叶斯法用 30 期均匀先验平滑近 100 期频率，同区排名与原始频次相同。马尔可夫法根据上期是否出现，估计本期出现的条件频率。指数衰减每期加入 5.5% 新信息。32 棵随机划分的树用上期状态、遗漏、近 10 期与 100 期频次、衰减值在线更新叶节点。融合取四项等权均值。每区选得分最高的号码，同分取较小号码，3D 按位计算。娱乐对照用上期月、日和期号末三位之和对 8 和 5 取余，生成卦数种子和五行权重。所有对照都只用此前信息。历史检验不能代替未来实测。</p></details></section>
  <section class="card report">${heading('spark','下期参考组合')}<div class="filters">${select('researchKey','模型',names2,current.key)}${select('amount','覆盖组数',{1:'1 组',3:'3 组',5:'5 组',10:'10 组'},amount)}${btn('copyResearch','复制全部','copy','secondary')}</div>
  <p class="sub">第一组来自所选方法。追加组合按区轮换剩余号码，尽量减少重复。回测只统计第一组。分散覆盖无法提高单注中奖概率。</p>
  ${list.map((t,i)=>`<div class="pick"><span class="num">${pad(i+1)}</span>${balls(t)}<button class="guard" style="margin-left:auto" data-guardr="${i}">守号</button><button class="icon" data-rsave="${i}" aria-label="收藏第${i+1}组">${icon('star')}</button></div>`).join('')}</section>`;
 }
-function currentResearch(){const r=Research.run(g,rows());return Research.cover(r,researchKey||r.best.key,amount)}
+function currentResearch(){
+ const r=researchResults(), key=researchKey||r.best.key;
+ return compound?[r.out[key].next]:Research.cover(r,key,amount);
+}
 actions.copyResearch=()=>copy(currentResearch().map(t=>textTicket(t)).join('\n'));
 actions.researchCSV=()=>{
- const lines=['方法,阶段,期号,参考组合,实际开奖,命中个数'];
- for(const m of Object.values(Research.run(g,rows()).out))m.log.forEach((p,i)=>lines.push([Research.names[m.key],i<500?'筛选':'检验',p.id,textTicket(p.ticket),textTicket(p.actual),p.hits].join(',')));
- download(names[g]+'模型对比.csv','\uFEFF'+lines.join('\r\n'),'text/csv;charset=utf-8');
+ const r=researchResults();
+ const lines=[compound?'方法,阶段,期号,复式规格,每期注数,参考组合,实际开奖,中奖注数':'方法,阶段,期号,参考组合,实际开奖,命中个数'];
+ for(const m of Object.values(r.out))m.log.forEach((p,i)=>lines.push([Research.names[m.key],i<500?'筛选':'检验',p.id,...(compound?[specLabel(),r.tickets]:[]),textTicket(p.ticket),textTicket(p.actual),compound?p.winning:p.hits].join(',')));
+ download(names[g]+(compound?'复式':'')+'模型对比.csv','\uFEFF'+lines.join('\r\n'),'text/csv;charset=utf-8');
 };
 document.addEventListener('change',e=>{if(e.target.id==='researchKey'||e.target.id==='amount'){if(e.target.id==='researchKey')researchKey=e.target.value;else amount=+e.target.value;render()}});
 document.addEventListener('click',e=>{
+ const model=e.target.closest('[data-model]');
+ if(model){researchKey=model.dataset.model;render();$('#researchKey').scrollIntoView({block:'center'});return}
  const button=e.target.closest('[data-rsave]');if(!button)return;
  const t=currentResearch()[+button.dataset.rsave];
  if(favorites.some(f=>keyOf(f.t,f.g)===keyOf(t)))return toast('这组号码已在收藏中');

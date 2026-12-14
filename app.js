@@ -47,9 +47,20 @@ if(!data || !window.Lab) {
  root.textContent='缺少开奖数据或统计模块。请完整解压应用文件夹，或打开单文件版。';return;
 }
 const storageKey='cai-lab-star-v1';
-try {const saved=JSON.parse(localStorage.getItem(storageKey)||'[]'); if(Array.isArray(saved)) favorites=saved.filter(x=>Object.hasOwn(names,x.g)&&(Object.hasOwn(modes,x.mode)||x.mode==='v2')&&Array.isArray(x.t)&&x.t.length===2&&x.t.every(a=>Array.isArray(a)&&a.every(Number.isInteger)))} catch {}
+try {
+ const saved=JSON.parse(localStorage.getItem(storageKey)||'[]');
+ if(Array.isArray(saved)) favorites=saved.filter(x=>x && Object.hasOwn(names,x.g) &&
+  (Object.hasOwn(modes,x.mode)||x.mode==='v2') && Array.isArray(x.t) && x.t.every(Array.isArray) &&
+  (x.g==='fc3d' && x.t.length===2 ? x.t[0].length===3 && !x.t[1].length && x.t[0].every(n=>Number.isInteger(n)&&n>=0&&n<=9) : Keeper.count(x.g,x.t)));
+} catch {}
 let g='ssq', mode='weighted', count=5, size=100, zone=0, stat='count', element='木', day=iso(), batch=0;
 let chartType='sum', chartN=30, page=1, query='', year='', testMode='weighted', testN=500, testSize=100;
+let compound=new URLSearchParams(location.search).get('play')==='compound', otherCount=compound?5:1, testElement='木';
+if(compound)count=1;
+const sizes={ssq:[7,2], dlt:[6,3], fc3d:[2,2,2]};
+const pct=value=>value==null?'—':(100*value).toFixed(2)+'%';
+const specLabel=()=>sizes[g].join(g==='fc3d'?' × ':' + ');
+const playSwitch=()=>tabs('play',{single:'单式',compound:'复式'},compound?'compound':'single');
 let tickets=[], result, displayRows=[], timer;
 const rows = () => data[g];
 const is3 = () => g==='fc3d';
@@ -74,19 +85,43 @@ function tabs(key, choices, active) {
 function heading(ico,title,side='') {
  return `<div class="heading"><h2>${icon(ico)}${title}</h2>${side}</div>`;
 }
+function isPool(t,game) {
+ return game==='fc3d'?t.length===3:t.some((a,i)=>a.length>Lab.zones(game)[i].k);
+}
 function balls(t,cls='',game=g) {
  const digit=game==='fc3d';
  const group=(a,k)=>a.map(n=>`<span class="ball ${digit?'digit':k?'blue':''}">${digit?n:pad(n)}</span>`).join('');
+ if(isPool(t,game)) {
+  const fields=Lab.zones(game);
+  return `<div class="pool-balls ${cls}">${t.map((a,i)=>`<div><small>${fields[i].label}</small><div class="balls">${group(a,i)}</div></div>`).join('')}</div>`;
+ }
  return `<div class="balls ${cls}">${group(t[0],0)}${t[1].length?'<span class="plus">+</span>'+group(t[1],1):''}</div>`;
 }
-function textTicket(t,game=g) {return game==='fc3d'?t[0].join(''):t.map(a=>a.map(pad).join(' ')).join(' + ')}
+function textTicket(t,game=g) {
+ if(game==='fc3d')return t.length===3?t.map(a=>a.join(' ')).join(' / '):t[0].join('');
+ return t.map(a=>a.map(pad).join(' ')).join(' + ');
+}
 function keyOf(t,game=g) {return game+textTicket(t,game)}
 const rangeOptions = {30:'近 30 期',100:'近 100 期',300:'近 300 期',500:'近 500 期'};
 const modeIcons = {weighted:'bars',balanced:'balance',random:'random',mystic:'mystic'};
 const limits = {ssq:'81–123',dlt:'69–111',fc3d:'9–18'};
 function generate() {
  const seed = mode==='mystic' ? [day,batch,element].join('|') : undefined;
- tickets=Lab.generate(g,rows(),{mode,window:size,count,seed});
+ tickets=compound ? Compound.generate(g,rows(),{sizes:sizes[g],mode,window:size,count,seed,element})
+                  : Lab.generate(g,rows(),{mode,window:size,count,seed});
+}
+function poolControls(n) {
+ const fields=Lab.zones(g);
+ const controls=fields.map(({k,label},i)=>{
+  // Keep at least one zone expanded when editing compound sizes.
+  const min=sizes[g].some((v,j)=>j!==i && v>fields[j].k)?k:k+1;
+  const options=Object.fromEntries(Array.from({length:Compound.maxSizes[g][i]-min+1},(_,j)=>[min+j,min+j]));
+  return `<label>${label} ${select('pool'+i,label+'个数',options,sizes[g][i])}</label>`;
+ });
+ return `<div class="pool-controls">${controls.join('')}<strong>每组 ${fmt(n)} 注</strong></div>`;
+}
+function testLink() {
+ return `<a href="#test" class="link" data-action="quickTest">查看回测 ${icon('arrow')}</a>`;
 }
 function banner() {
  const [issue,date,main,extra] = rows().at(-1);
@@ -99,21 +134,22 @@ function banner() {
 function ticketRows() {
  return tickets.map((t,i)=>{
   const saved=favorites.some(f=>keyOf(f.t,f.g)===keyOf(t));
-  return `<div class="pick"><span class="num">${pad(i+1)}</span>${balls(t)}<div class="pick-actions"><button class="guard" data-guard="${i}">守号</button><button class="icon ${saved?'marked':''}" data-star="${i}" title="${saved?'取消收藏':'收藏号码'}" aria-label="第${i+1}组${saved?'取消收藏':'收藏'}" aria-pressed="${saved}">${icon('star')}</button><button class="icon" data-copy="${i}" title="复制号码" aria-label="复制第${i+1}组">${icon('copy')}</button></div></div>`;
+  return `<div class="pick ${compound?'pool-pick':''}"><span class="num">${pad(i+1)}</span>${balls(t)}<div class="pick-actions"><button class="guard" data-guard="${i}">守号</button><button class="icon ${saved?'marked':''}" data-star="${i}" title="${saved?'取消收藏':'收藏号码'}" aria-label="第${i+1}组${saved?'取消收藏':'收藏'}" aria-pressed="${saved}">${icon('star')}</button><button class="icon" data-copy="${i}" title="复制号码" aria-label="复制第${i+1}组">${icon('copy')}</button></div></div>`;
  }).join('');
 }
 function picker() {
  const details = {
   weighted:`近 ${size} 期${is3()?'各位置':'各区'}的频次加 1 作为权重，无法提高中奖概率。`,
-  balanced:`${firstZone()}奇偶数量相差不超过 1，和值范围为 ${limits[g]}。`,
+  balanced:compound?`按${is3()?'三位全部候选数字':firstZone()+'号码池'}控制奇偶与和值，拆分后各注可能不均衡。`:`${firstZone()}奇偶数量相差不超过 1，和值范围为 ${limits[g]}。`,
   random:`${is3()?'各位置独立抽取 0–9，可出现相同数字。':'分区等概率抽取，同一区内号码不重复。'}`,
   mystic:`仅供娱乐 · 尾数 ${elements[element]} 的抽样权重加倍，日期和批次决定随机种子。`
  };
  return `<section class="card picker">
- ${heading('spark','下期参考选号',`<span class="sub rules">${rules[g]}</span>`)}
+ ${heading('spark','下期参考选号',playSwitch())}
+ ${compound?poolControls(Keeper.count(g,tickets[0])):''}
  <div class="modes">${Object.entries(modes).map(([id,label])=>`<button data-mode="${id}" aria-pressed="${mode===id}">${icon(modeIcons[id])}${label}</button>`).join('')}</div>
  ${mode==='mystic'?`<div class="mystic-controls"><input type="date" id="day" value="${day}" min="1900-01-01" max="2200-12-31" aria-label="灵感日期">${tabs('element',Object.fromEntries(Object.keys(elements).map(e=>[e,e])),element)}<small>第 ${batch+1} 批</small></div>`:''}
- <p class="method">${details[mode]}</p>
+ <p class="method">${details[mode]}${compound&&count>1?` 共 ${fmt(count*Keeper.count(g,tickets[0]))} 注，组间可能有重复单注。`:''}${compound&&Keeper.count(g,tickets[0])>100?' 大组合仅供数学分析。':''}</p>
  <div class="picks">${ticketRows()}</div>
  <div class="gen-bottom">${select('count','生成组数',{1:'1 组',3:'3 组',5:'5 组',10:'10 组'},count)}${btn('generate','换一批号码','redo','primary generate')}${btn('copyAll','全部复制','copy','secondary')}</div>
  </section>`;
@@ -156,10 +192,32 @@ function chart() {
  <div class="chart-values"><span>最近一期 <b>${values.at(-1)}</b></span><span>区间最高 <b>${max}</b></span><span>区间最低 <b>${min}</b></span></div>
  </section>`;
 }
+function miniCard() {
+ return `<section class="card mini${compound?' pool-mini':''}">${heading('flask',compound?'复式策略回测':'历史回测',testLink())}${summary(true)}</section>`;
+}
 function desk() {
- return `${banner()}<div class="desk"><div class="left">${picker()}<section class="card mini">${heading('flask','历史回测',`<a href="#test" class="link" data-action="quickTest">查看回测 ${icon('arrow')}</a>`)}${summary(true)}</section></div><div class="right">${heatmap()}${chart()}</div></div>`;
+ return `${banner()}<div class="desk"><div class="left">${picker()}${miniCard()}</div><div class="right">${heatmap()}${chart()}</div></div>`;
+}
+const prizeNote=()=>({ssq:'中蓝球或至少中 4 个红球，不含福运奖',dlt:'后区全中或两区合计至少中 3 个',fc3d:'按百、十、个位全部相符计直选中奖'})[g];
+function compoundSummary(info, strategy, elem, mini) {
+ const {records,tickets,hits,winning,rate,expected}=info;
+ if(!records.length)return '<p>当前历史不足，请缩短统计窗口。</p>';
+ const title=modes[strategy]+(strategy==='mystic'?'（'+elem+'，娱乐）':'');
+ const delta=(rate-expected)*100;
+ const difference=Math.abs(delta)<.005?'与理论值相差不到 0.01':`比理论值${delta>0?'高':'低'} ${Math.abs(delta).toFixed(2)}`;
+ return `<p class="score-note">${title} · ${specLabel()} · 每期 1 组，${fmt(tickets)} 注${mini?'':` · 第 ${records[0].issue} 至 ${records.at(-1).issue} 期`}</p>
+ <div class="scores pool-scores">
+  <div><label>历史中奖率</label><strong>${pct(rate)}</strong></div>
+  <div><label>同规格理论中奖率</label><strong>${pct(expected)}</strong></div>
+  <div><label>中奖期数 / 回测期数</label><strong>${fmt(hits)} / ${fmt(records.length)}</strong></div>
+ </div>
+ <p class="explain">逐期重新选号，累计 ${fmt(winning)} 注中奖。${mini?'每期只测一组，多组不合并。':`历史中奖率${difference} 个百分点。${prizeNote()}，每期至少一注中奖就计一期。`} 增加注数也会增加投入，中奖率不代表盈利概率。</p>`;
 }
 function summary(mini=false) {
+ if(compound){
+  const info=mini?Compound.backtest(g,rows(),{sizes:sizes[g],mode,window:size,count:500,element}):result;
+  return compoundSummary(info,mini?mode:testMode,mini?element:testElement,mini);
+ }
  const filter=mini?(mode==='mystic'?'weighted':mode):testMode;
  const info=mini?Lab.backtest(g,rows(),{mode:filter,window:size,count:500}):result;
  const {mean,expected,low,high,records}=info;
@@ -177,20 +235,34 @@ function history() {
  <div id="table">${table()}</div></section>`;
 }
 function test() {
- result=Lab.backtest(g,rows(),{mode:testMode,window:testSize,count:testN});
- return `<section class="card report">${heading('flask','策略回测',btn('help','回测说明','help'))}
- <div class="filters"><label>选号策略 ${select('testMode','选号策略',{weighted:modes.weighted,balanced:modes.balanced,random:modes.random},testMode)}</label><label>回看窗口 ${select('testSize','回看窗口',rangeOptions,testSize)}</label><label>测试区间 ${select('testN','测试区间',{100:'最近 100 期',500:'最近 500 期',1000:'最近 1000 期',99999:'全部可测期数'},testN)}</label></div>
+ const options={mode:testMode,window:testSize,count:testN,sizes:sizes[g],element:testElement};
+ result=compound?Compound.backtest(g,rows(),options):Lab.backtest(g,rows(),options);
+ const strategies=compound?modes:{weighted:modes.weighted,balanced:modes.balanced,random:modes.random};
+ const compare=compound?compareStrategies(options):'';
+ return `<section class="card report">${heading('flask','策略回测',playSwitch())}
+ ${compound?poolControls(result.tickets):''}
+ <div class="filters"><label>选号策略 ${select('testMode','选号策略',strategies,testMode)}</label>${compound&&testMode==='mystic'?`<label>五行 ${select('testElement','五行',Object.fromEntries(Object.keys(elements).map(e=>[e,e])),testElement)}</label>`:''}<label>回看窗口 ${select('testSize','回看窗口',rangeOptions,testSize)}</label><label>测试区间 ${select('testN','测试区间',{30:'最近 30 期',100:'最近 100 期',500:'最近 500 期',1000:'最近 1000 期',99999:'全部可测期数'},testN)}</label>${btn('help','回测说明','help','link')}</div>
  ${summary()}
- <p class="sub">每期保留之前 ${testSize} 期作参考，用上一期的期号生成固定随机种子。${testMode==='weighted'?'权重随历史窗口逐期更新。':'当前策略不使用历史频次，回看窗口只决定起测时间。'}五行灵感仅供娱乐，不参加回测。</p></section>
+ <p class="sub">每期只读取此前 ${testSize} 期，用上期期号生成固定随机种子。${testMode==='weighted'?'权重随历史窗口逐期更新。':'当前策略不使用历史频次，回看窗口只决定起测时间。'}${compound?'按相同常规奖条件回看历史，不计临时派奖。':'单式五行灵感仅供娱乐，不参加回测。'}</p></section>
+ ${compare}
  <section class="card listing">${heading('bars','逐期明细',btn('csv','导出回测 CSV','download','secondary'))}<div id="table">${table()}</div></section>`;
+}
+function compareStrategies(options) {
+ const body=Object.entries(modes).map(([key,name])=>{
+  const r=key===testMode?result:Compound.backtest(g,rows(),{...options,mode:key});
+  return `<tr class="${key===testMode?'chosen':''}"><td><button class="link" data-compare="${key}">${name}${key==='mystic'?' · '+testElement:''}</button></td><td>${pct(r.rate)}</td><td>${fmt(r.hits)}</td><td>${fmt(r.winning)}</td></tr>`;
+ }).join('');
+ return `<section class="card report">${heading('chart','同规格策略对比')}<p class="score-note">同一批 ${fmt(result.records.length)} 期开奖，每种策略每期 ${fmt(result.tickets)} 注。点策略名查看逐期明细。五行仅供娱乐，历史差异可能来自随机波动。</p>
+ <div class="scroll"><table class="compare"><thead><tr><th>选号策略</th><th>历史中奖率</th><th>中奖期数</th><th>中奖注数</th></tr></thead><tbody>${body}</tbody></table></div></section>`;
 }
 function table() {
  const history=view()==='history';
- const cols=history?['期号','开奖日期','开奖号码',firstZone()+'和值','奇偶比','跨度']:['期号','开奖日期','回测选号','实际开奖','命中个数'];
+ const cols=history?['期号','开奖日期','开奖号码',firstZone()+'和值','奇偶比','跨度']:['期号','开奖日期','回测选号','实际开奖',compound?'中奖注数':'命中个数'];
  displayRows=history?rows().filter(([id,d])=>d.startsWith(year)&&(id.includes(query.trim())||d.includes(query.trim()))).reverse():result.records.slice().reverse();
  const total=displayRows.length, pages=Math.max(1,Math.ceil(total/20));page=Math.min(page,pages);
  const body=displayRows.slice((page-1)*20,page*20).map(r=>{
    if(history){const [id,d,a,b]=r;return [id,d,balls([a,b],'tiny'),sum(a),odd(a)+' : '+(a.length-odd(a)),Math.max(...a)-Math.min(...a)]}
+   if(compound)return [r.issue,r.date,balls(r.pool,'tiny'),balls(r.actual,'tiny'),r.winning?`<b class="hit">${fmt(r.winning)}</b>`:'0'];
    return [r.issue,r.date,balls(r.ticket,'tiny'),balls(r.actual,'tiny'),`<b class="hit">${r.hits}</b>`];
  });
  return `<div class="pagination"><span>共 ${fmt(total)} 期</span><button data-page="1" ${page===1?'disabled':''}>首页</button><button data-page="${page-1}" ${page===1?'disabled':''}>上一页</button>${page} / ${pages}<button data-page="${page+1}" ${page===pages?'disabled':''}>下一页</button><button data-page="${pages}" ${page===pages?'disabled':''}>末页</button></div>
@@ -205,7 +277,7 @@ function render() {
  root.innerHTML=section==='keep'?keepPage():section==='research'?researchPage():section==='desk'?desk():section==='history'?history():test();
 }
 function picksOnly() {
- generate(); $('.picker').outerHTML=picker(); $('.mini').outerHTML=`<section class="card mini">${heading('flask','历史回测',`<a href="#test" class="link" data-action="quickTest">查看回测 ${icon('arrow')}</a>`)}${summary(true)}</section>`;
+ generate(); $('.picker').outerHTML=picker(); $('.mini').outerHTML=miniCard();
 }
 
 function saveStars() {
@@ -218,11 +290,16 @@ function review(f) {
  if(i<0)return '';
  if(i===a.length-1)return '<div class="review">等待第 '+f.after+' 期之后的首次开奖</div>';
  const [id,,main,extra]=a[i+1];
+ if(isPool(f.t,f.g))return `<div class="review">第 ${id} 期 · 中奖 ${fmt(Keeper.check(f.g,f.t,a[i+1]))} 注 · 开奖 ${textTicket([main,extra],f.g)}</div>`;
  const hits=f.g==='fc3d'?main.filter((d,p)=>d===f.t[0][p]).length:[main,extra].reduce((s,nums,z)=>s+nums.filter(n=>f.t[z].includes(n)).length,0);
  return `<div class="review">第 ${id} 期 · 命中 ${hits} ${f.g==='fc3d'?'位':'个'} · 开奖 ${textTicket([main,extra],f.g)}</div>`;
 }
+function favoriteLabel(f) {
+ const method=modes[f.mode]||'二版组合';
+ return isPool(f.t,f.g)?`${method} · 复式 ${fmt(Keeper.count(f.g,f.t))} 注`:method;
+}
 function showSaved(){
- modal('我的收藏',favorites.length?`<p class="sub">共 ${favorites.length} 组，保存在当前浏览器。</p>${favorites.map((f,i)=>`<div class="starred"><div><small>${names[f.g]} · ${(modes[f.mode]||'二版组合')} · ${esc(f.date)}</small>${balls(f.t,'tiny',f.g)}${review(f)}</div><button class="icon" data-fcopy="${i}" aria-label="复制收藏">${icon('copy')}</button><button class="icon" data-remove="${i}" aria-label="删除收藏">${icon('trash')}</button></div>`).join('')}<div class="d-actions">${btn('saveStars','导出收藏','download','secondary')}</div>`:'<p class="empty">还没有收藏。点击号码右侧的星标，即可在这里查看。</p>');
+ modal('我的收藏',favorites.length?`<p class="sub">共 ${favorites.length} 组，保存在当前浏览器。</p>${favorites.map((f,i)=>`<div class="starred"><div><small>${names[f.g]} · ${favoriteLabel(f)} · ${esc(f.date)}</small>${balls(f.t,'tiny',f.g)}${review(f)}</div><button class="icon" data-fcopy="${i}" aria-label="复制收藏">${icon('copy')}</button><button class="icon" data-remove="${i}" aria-label="删除收藏">${icon('trash')}</button></div>`).join('')}<div class="d-actions">${btn('saveStars','导出收藏','download','secondary')}</div>`:'<p class="empty">还没有收藏。点击号码右侧的星标，即可在这里查看。</p>');
 }
 async function copy(text) {
  try {await navigator.clipboard.writeText(text);toast('号码已复制')}
@@ -234,13 +311,14 @@ function download(name,content,format) {
 function exportCSV() {
  if(!displayRows.length){toast('当前没有可导出的记录');return}
  const isHistory=view()==='history';
- const columns=isHistory?['期号','开奖日期','开奖号码',firstZone()+'和值','奇偶比','跨度']:['期号','开奖日期','策略','回看期数','回测选号','实际开奖','命中个数'];
+ const columns=isHistory?['期号','开奖日期','开奖号码',firstZone()+'和值','奇偶比','跨度']:compound?['期号','开奖日期','策略','回看期数','复式规格','每期注数','回测选号','实际开奖','中奖注数']:['期号','开奖日期','策略','回看期数','回测选号','实际开奖','命中个数'];
  const list=displayRows.map(r=>{
   if(isHistory){const [id,d,a,b]=r;return [id,d,textTicket([a,b]),sum(a),odd(a)+':'+(a.length-odd(a)),Math.max(...a)-Math.min(...a)]}
+  if(compound)return [r.issue,r.date,modes[testMode]+(testMode==='mystic'?' · '+testElement:''),testSize,specLabel(),result.tickets,textTicket(r.pool),textTicket(r.actual),r.winning];
   return [r.issue,r.date,modes[testMode],testSize,textTicket(r.ticket),textTicket(r.actual),r.hits];
  });
  const csv=[columns,...list].map(row=>row.map(x=>'"'+String(x).replaceAll('"','""')+'"').join(',')).join('\r\n');
- download(names[g]+(isHistory?'历史开奖':'策略回测')+'.csv','\uFEFF'+csv,'text/csv;charset=utf-8');
+ download(names[g]+(isHistory?'历史开奖':compound?'复式策略回测':'策略回测')+'.csv','\uFEFF'+csv,'text/csv;charset=utf-8');
 }
 const source=`<p>数据来自 <a href="https://github.com/ahbencat/futurefortune" rel="noopener" target="_blank">GitHub · FutureFortune</a>（MIT）。根据上海福彩公告补录了 2026 年 12 月 13 日的<a href="https://www.swlc.net.cn/lottery/ssq.html?limit=30&amp;view=previous" target="_blank" rel="noopener">双色球</a>与<a href="https://www.swlc.net.cn/lottery/3d.html" target="_blank" rel="noopener">福彩 3D</a>，并校正了四条早期 3D 日期。第三方档案可能滞后，未逐期核对官方公告。</p>`;
 function help(){
@@ -249,7 +327,9 @@ function help(){
  <h3>怎样看图</h3><p>热力图按当前分区数值的最小值和最大值映射为五档颜色。遗漏是截至最近一期连续未开出的期数。若窗口内未开出，显示该窗口长度为下限。和值、跨度和奇偶比仅统计红球、前区或 3D 三位。跨度等于最大值减最小值。</p>
  <h3>怎样理解回测</h3><p>逐期只读取此前的完整窗口，以彩种、上一期期号生成固定种子，每期模拟一组。回测检验同一选号方法，工作台上刚生成的具体号码不参与过去的开奖。双色球和大乐透按各区交集数量相加，福彩 3D 只计位置和数字都相同的位数。</p>
  <p>独立均匀开奖时，从 N 个号码选 k 个的单区期望命中数为 k²/N。各区超几何方差相加，3D 按三次独立的十分之一命中计算。随机均值的近似 95% 区间为理论期望上下 1.96 倍标准误。多次尝试不同策略和窗口会增加偶然超出区间的机会。</p>
- <h3>单组号码全部命中的理论概率</h3><p>双色球为 1/17,721,088，大乐透为 1/21,425,712，福彩 3D 直选为 1/1,000。同一玩法下每组合法号码的全中概率相同，选号偏好不会提高这个概率。</p><h3>数据来源</h3>${source}`);
+ <h3>复式策略怎样回测</h3><p>在工作台切到复式，选择每区或每位的号码数量，至少有一区多选。均衡策略约束整个红球或前区号码池，3D 则合并三位的候选数字。五行回测固定所选元素，每期用上期期号生成种子，工作台的日期和批次不参与。</p>
+ <p>每期按同一规格重选一组，统计至少中一注常规奖的期数和中奖总注数。各组内有多注共用部分号码，理论中奖率按整组覆盖的开奖组合计算。大额组合仅供数学分析。要回看某组固定号码，请到「守号与复式」。</p>
+ <h3>单式号码全部命中的理论概率</h3><p>双色球为 1/17,721,088，大乐透为 1/21,425,712，福彩 3D 直选为 1/1,000。同一玩法下每组合法单式号码的全中概率相同，选号偏好不会提高这个概率。</p><h3>数据来源</h3>${source}`);
 }
 const total = d => sum(Object.values(d).map(a=>a.length));
 let busy=false;
@@ -304,18 +384,26 @@ const actions={
  manual,
  help,saved:showSaved,data:()=>dataModal(),close:()=>dialog.close(),
  generate(){batch++;picksOnly()},copyAll:()=>copy(tickets.map(t=>textTicket(t)).join('\n')),
- quickTest(){testMode=mode==='mystic'?'weighted':mode;testSize=size;testN=500},
+ quickTest(){testMode=!compound&&mode==='mystic'?'weighted':mode;testElement=element;testSize=size;testN=500},
  csv:exportCSV,update:()=>changeData('update'),import:()=>$('#infile').click(),
  backup:()=>download('彩数研究所-'+iso()+'.json',JSON.stringify(data),'application/json'),
- saveStars:()=>download('我的收藏.txt',favorites.map(f=>[names[f.g],textTicket(f.t,f.g),(modes[f.mode]||'二版组合'),f.date].join('　')).join('\r\n'),'text/plain;charset=utf-8'),
+ saveStars:()=>download('我的收藏.txt',favorites.map(f=>[names[f.g],textTicket(f.t,f.g),favoriteLabel(f),f.date].join('　')).join('\r\n'),'text/plain;charset=utf-8'),
  reset(){modal('恢复内置记录',`<p>将移除当前浏览器追加的开奖记录，保留所有收藏。建议先导出备份。</p><div class="d-actions">${btn('confirm','确认恢复','','primary')}${btn('data','取消','','secondary')}</div>`)},
  confirm:()=>changeData('reset')
 };
 function cellInfo(el){$('#cellInfo').textContent=el.getAttribute('aria-label').replace(/^\S+ /,'').replace('　',' · ')}
 document.addEventListener('click',e=>{
- const b=e.target.closest('button,a[data-action]');if(!b||b.disabled)return;
+ const b=e.target.closest('button,a[data-action],a[data-view]');if(!b||b.disabled)return;
  const d=b.dataset;
+ if(d.view==='test'&&view()==='desk')actions.quickTest();
  if(d.action)return actions[d.action]?.();
+ if(d.play){
+  if(compound===(d.play==='compound'))return;
+  compound=d.play==='compound';[count,otherCount]=[otherCount,count];
+  if(!compound&&testMode==='mystic')testMode='weighted';
+  page=1;batch=0;generate();render();return;
+ }
+ if(d.compare){testMode=d.compare;page=1;render();return}
  if(d.game){if(g===d.game)return;g=d.game;year=query='';page=1;zone=0;batch=0;generate();render()}
  if(d.mode){mode=d.mode;batch=0;picksOnly()}
  if(d.element){element=d.element;batch=0;picksOnly()}
@@ -330,6 +418,9 @@ document.addEventListener('click',e=>{
 });
 document.addEventListener('change',e=>{
  const el=e.target,v=el.value;
+ if(/^pool[0-2]$/.test(el.id)){
+  sizes[g][Number(el.id.at(-1))]=+v;page=1;batch=0;generate();render();return;
+ }
  switch(el.id){
   case 'size': size=+v;if(mode==='weighted')generate();render();break;
   case 'count':count=+v;picksOnly();break;
@@ -337,6 +428,7 @@ document.addEventListener('change',e=>{
   case 'chartN':chartN=+v;$('.trend').outerHTML=chart();break;
   case 'testSize':testSize=+v;page=1;render();break;
   case 'testMode':testMode=v;page=1;render();break;
+  case 'testElement':testElement=v;page=1;render();break;
   case 'testN':testN=+v;page=1;render();break;
   case 'year':year=v;page=1;$('#table').innerHTML=table();break;
   case 'infile':if(el.files.length)changeData('file',el.files[0]);break;
@@ -354,31 +446,58 @@ document.addEventListener('pointerover',e=>{
 dialog.addEventListener('click',e=>{if(e.target===dialog){const r=dialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dialog.close()}});
 window.addEventListener('hashchange',()=>{page=1;render();window.scrollTo(0,0)});
 let researchKey='',amount=1;
+const researchResults=()=>Research.run(g,rows(),compound?sizes[g]:undefined);
+function researchPools({out,best,tickets,expected}) {
+ const current=out[researchKey]||best, names2=Research.names;
+ const rate=n=>pct(n/500);
+ const comparison=Object.values(out).map(m=>`<tr class="${m===current?'chosen':''}">
+  <td><button class="link" data-model="${m.key}">${names2[m.key]}${m===best?' · 入选':''}</button></td>
+  <td>${rate(m.train)}</td><td>${rate(m.test)}</td><td>${m.test} / 500</td><td>${fmt(m.winning)}</td></tr>`).join('');
+ return `<section class="card report">${heading('flask','模型实验室 · V2',playSwitch())}
+ ${poolControls(tickets)}
+ <p class="score-note">${names[g]} · 前 500 期（${best.log[0].id} 至 ${best.log[499].id}）按中奖期数筛选前五种模型，后 500 期（${best.log[500].id} 至 ${best.log.at(-1).id}）检验入选模型。每期只用此前数据选一组复式。</p>
+ <div class="scores pool-scores"><div><label>入选模型 · ${names2[best.key]}</label><strong>${rate(best.test)}</strong></div><div><label>同规格理论中奖率</label><strong>${pct(expected)}</strong></div><div><label>检验段中奖期数</label><strong>${best.test} / 500</strong></div></div>
+ <p class="explain">${prizeNote()}。按每期至少一注中常规奖统计。历史差异可能来自随机波动，中奖率不代表盈利概率。</p></section>
+ <section class="card report">${heading('spark','下期参考复式',btn('copyResearch','复制号码','copy','secondary'))}
+ <div class="filters"><label>选号模型 ${select('researchKey','模型',names2,current.key)}</label><span>检验段中奖率 ${rate(current.test)}</span></div>
+ <div class="pick pool-pick">${balls(current.next)}<div class="pick-actions"><button class="guard" data-guardr="0">守号</button><button class="icon" data-rsave="0" aria-label="收藏复式号码">${icon('star')}</button></div></div></section>
+ <section class="card report">${heading('bars','复式模型对比',btn('researchCSV','导出逐期明细','download','secondary'))}
+ <p class="score-note">点模型名可切换上方参考号码。筛选段同分时取表中靠前者，最后三项为对照。五行与卦数仅供娱乐。</p>
+ <div class="scroll"><table class="compare"><thead><tr><th>模型</th><th>筛选段中奖率</th><th>检验段中奖率</th><th>检验段中奖期数</th><th>检验段中奖注数</th></tr></thead><tbody>${comparison}</tbody></table></div></section>`;
+}
 function researchPage(){
- const r=Research.run(g,rows()), {out,best,baseline:b,runs}=r;
+ const r=researchResults();
+ if(compound)return researchPools(r);
+ const {out,best,baseline:b,runs}=r;
  const names2=Research.names, current=out[researchKey]||best;
  const list=Research.cover(r,current.key,amount), mean=v=>(v/500).toFixed(3);
  const within=best.test/500>=b.low&&best.test/500<=b.high;
- return `<section class="card report">${heading('flask','模型实验室 · V2',btn('researchCSV','导出逐期明细','download','secondary'))}
+ return `<section class="card report">${heading('flask','模型实验室 · V2',playSwitch())}
  <p class="score-note">${names[g]} · 前 500 期（${best.log[0].id} 至 ${best.log[499].id}）按平均命中选模型，后 500 期（${best.log[500].id} 至 ${best.log.at(-1).id}）检验。每期每个方法只出一组，开奖后再更新模型。</p>
  <div class="scores"><div><label>入选模型 · ${names2[best.key]}</label><strong>${mean(best.test)} 个 / 期</strong></div><div><label>随机理论期望</label><strong>${b.expected.toFixed(3)}</strong></div><div><label>随机均值近似 95% 区间</label><strong>${b.low.toFixed(3)} – ${b.high.toFixed(3)}</strong></div></div>
  <p class="explain">${within?'入选模型在检验期的表现落在随机波动区间内。':'本段结果超出随机区间，仍需在未来开奖中复核。'}30 轮随机对照均值为 ${(sum(runs)/30).toFixed(3)}，各轮从 ${Math.min(...runs).toFixed(3)} 到 ${Math.max(...runs).toFixed(3)}。平均命中数不等于中奖率。</p></section>
- <section class="card report">${heading('bars','同期开奖对比')}<div class="scroll"><table><thead><tr><th>方法</th><th>前段均值</th><th>检验均值</th><th>零命中</th><th>命中 1 个</th><th>命中 2 个</th><th>命中 ≥3 个</th></tr></thead><tbody>${Object.values(out).map(m=>`<tr><td>${names2[m.key]} ${m===best?'<b class="hit">入选</b>':''}</td><td>${mean(m.train)}</td><td><b>${mean(m.test)}</b></td><td>${m.hist[0]}</td><td>${m.hist[1]}</td><td>${m.hist[2]}</td><td>${sum(m.hist.slice(3))}</td></tr>`).join('')}</tbody></table></div>
+ <section class="card report">${heading('bars','同期开奖对比',btn('researchCSV','导出逐期明细','download','secondary'))}<div class="scroll"><table><thead><tr><th>方法</th><th>前段均值</th><th>检验均值</th><th>零命中</th><th>命中 1 个</th><th>命中 2 个</th><th>命中 ≥3 个</th></tr></thead><tbody>${Object.values(out).map(m=>`<tr><td>${names2[m.key]} ${m===best?'<b class="hit">入选</b>':''}</td><td>${mean(m.train)}</td><td><b>${mean(m.test)}</b></td><td>${m.hist[0]}</td><td>${m.hist[1]}</td><td>${m.hist[2]}</td><td>${sum(m.hist.slice(3))}</td></tr>`).join('')}</tbody></table></div>
  <p class="sub">命中分布取检验期，单位为期。只在前五种方法中选优。最后三项为对照，五行与卦数仅供娱乐。</p>
  <details><summary>模型如何选号</summary><p class="sub">贝叶斯法用 30 期均匀先验平滑近 100 期频率，同区排名与原始频次相同。马尔可夫法根据上期是否出现，估计本期出现的条件频率。指数衰减每期加入 5.5% 新信息。32 棵随机划分的树用上期状态、遗漏、近 10 期与 100 期频次、衰减值在线更新叶节点。融合取四项等权均值。每区选得分最高的号码，同分取较小号码，3D 按位计算。娱乐对照用上期月、日和期号末三位之和对 8 和 5 取余，生成卦数种子和五行权重。所有对照都只用此前信息。历史检验不能代替未来实测。</p></details></section>
  <section class="card report">${heading('spark','下期参考组合')}<div class="filters">${select('researchKey','模型',names2,current.key)}${select('amount','覆盖组数',{1:'1 组',3:'3 组',5:'5 组',10:'10 组'},amount)}${btn('copyResearch','复制全部','copy','secondary')}</div>
  <p class="sub">第一组来自所选方法。追加组合按区轮换剩余号码，尽量减少重复。回测只统计第一组。分散覆盖无法提高单注中奖概率。</p>
  ${list.map((t,i)=>`<div class="pick"><span class="num">${pad(i+1)}</span>${balls(t)}<button class="guard" style="margin-left:auto" data-guardr="${i}">守号</button><button class="icon" data-rsave="${i}" aria-label="收藏第${i+1}组">${icon('star')}</button></div>`).join('')}</section>`;
 }
-function currentResearch(){const r=Research.run(g,rows());return Research.cover(r,researchKey||r.best.key,amount)}
+function currentResearch(){
+ const r=researchResults(), key=researchKey||r.best.key;
+ return compound?[r.out[key].next]:Research.cover(r,key,amount);
+}
 actions.copyResearch=()=>copy(currentResearch().map(t=>textTicket(t)).join('\n'));
 actions.researchCSV=()=>{
- const lines=['方法,阶段,期号,参考组合,实际开奖,命中个数'];
- for(const m of Object.values(Research.run(g,rows()).out))m.log.forEach((p,i)=>lines.push([Research.names[m.key],i<500?'筛选':'检验',p.id,textTicket(p.ticket),textTicket(p.actual),p.hits].join(',')));
- download(names[g]+'模型对比.csv','\uFEFF'+lines.join('\r\n'),'text/csv;charset=utf-8');
+ const r=researchResults();
+ const lines=[compound?'方法,阶段,期号,复式规格,每期注数,参考组合,实际开奖,中奖注数':'方法,阶段,期号,参考组合,实际开奖,命中个数'];
+ for(const m of Object.values(r.out))m.log.forEach((p,i)=>lines.push([Research.names[m.key],i<500?'筛选':'检验',p.id,...(compound?[specLabel(),r.tickets]:[]),textTicket(p.ticket),textTicket(p.actual),compound?p.winning:p.hits].join(',')));
+ download(names[g]+(compound?'复式':'')+'模型对比.csv','\uFEFF'+lines.join('\r\n'),'text/csv;charset=utf-8');
 };
 document.addEventListener('change',e=>{if(e.target.id==='researchKey'||e.target.id==='amount'){if(e.target.id==='researchKey')researchKey=e.target.value;else amount=+e.target.value;render()}});
 document.addEventListener('click',e=>{
+ const model=e.target.closest('[data-model]');
+ if(model){researchKey=model.dataset.model;render();$('#researchKey').scrollIntoView({block:'center'});return}
  const button=e.target.closest('[data-rsave]');if(!button)return;
  const t=currentResearch()[+button.dataset.rsave];
  if(favorites.some(f=>keyOf(f.t,f.g)===keyOf(t)))return toast('这组号码已在收藏中');
