@@ -1,0 +1,43 @@
+name: 自动录入开奖
+on:
+  schedule:
+    - cron: '37 13,15,23 * * *'
+  workflow_dispatch:
+concurrency:
+  group: update-draws
+  cancel-in-progress: false
+permissions:
+  contents: write
+  pages: write
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+      - name: 下载并核对三个彩种
+        run: node scripts/build-history.mjs | tee -a "$GITHUB_STEP_SUMMARY"
+        shell: bash
+      - name: 回归测试
+        run: node --test tests/*.test.cjs
+      - name: 更新离线包与在线数据
+        run: |
+          if ! git diff --quiet -- data/history.js; then
+            node scripts/bundle.mjs
+            git config user.name 'github-actions[bot]'
+            git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+            git add data/history.js data/*_all_data.json 彩数研究所.html
+            git commit -m '自动追加已校验的开奖数据'
+            git push origin HEAD:main
+          fi
+      - name: 核对网页发布版本并补发
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          endpoint="repos/$GITHUB_REPOSITORY/pages/builds"
+          if [[ $(gh api "$endpoint/latest" --jq .commit) != $(git rev-parse HEAD) ]] || [[ "$GITHUB_EVENT_NAME" == workflow_dispatch ]]; then
+            gh api -X POST "$endpoint"
+          fi

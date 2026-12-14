@@ -57,12 +57,15 @@ function validate(name, rows) {
 }
 
 const output = {};
+const old = JSON.parse((await fs.readFile(path.join(dataDir,'history.js'),'utf8')).trim().split(' = ')[1].slice(0,-1));
+const today = new Date(Date.now()+8*3600000).toISOString().slice(0,10);
+const files = new Map();
 for (const [name, file] of datasets) {
   const response = await fetch(`${source}/${file}`, { headers: { 'User-Agent': 'LotteryResearchApp/1.0' } });
   if (!response.ok) throw new Error(`Download failed for ${file}: HTTP ${response.status}`);
   const text = await response.text();
   const raw = JSON.parse(text);
-  await fs.writeFile(path.join(dataDir, file), `${JSON.stringify(raw)}\n`, 'utf8');
+  files.set(file, JSON.stringify(raw)+'\n');
   for (const row of officialSupplements[name] ?? []) {
     const existing = raw.findIndex(item => item.issue_no === row.issue_no);
     if (existing === -1) raw.push(row);
@@ -77,8 +80,14 @@ for (const [name, file] of datasets) {
     }
   }
   output[name] = validate(name, raw);
+  const previous = old[name];
+  if (output[name].at(-1)[1] > today || JSON.stringify(output[name].slice(0,previous.length)) !== JSON.stringify(previous)) {
+    throw Error(name + ' 发现未来日期、旧记录冲突或历史回退，取消更新');
+  }
+  console.log(name + ' 新增 ' + (output[name].length-previous.length) + ' 期');
   console.log(`${name}: ${output[name].length} records, ${output[name][0][1]}–${output[name].at(-1)[1]}`);
 }
+for (const [file,text] of files) await fs.writeFile(path.join(dataDir,file),text,'utf8');
 const script = 'window.DRAW_DATA = ' + JSON.stringify(output) + ';\n';
 await fs.writeFile(path.join(dataDir, 'history.js.tmp'), script, 'utf8');
 await fs.rename(path.join(dataDir, 'history.js.tmp'), path.join(dataDir, 'history.js'));
