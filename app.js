@@ -39,7 +39,7 @@ const iso = () => new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Shanghai'}).fo
 const sum = a => a.reduce((s,n) => s+n,0);
 const odd = a => a.filter(n => n%2).length;
 const esc = s => String(s).replace(/[&<>"']/g,c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const view = () => ['history','test','research'].includes(location.hash.slice(1)) ? location.hash.slice(1) : 'desk';
+const view = () => ['history','test','research','keep'].includes(location.hash.slice(1)) ? location.hash.slice(1) : 'desk';
 const root = $('#app'), dialog=$('#dialog');
 let data, favorites=[];
 try {data = Archive.load()} catch(e) { data=window.DRAW_DATA; console.warn(e.message) }
@@ -99,7 +99,7 @@ function banner() {
 function ticketRows() {
  return tickets.map((t,i)=>{
   const saved=favorites.some(f=>keyOf(f.t,f.g)===keyOf(t));
-  return `<div class="pick"><span class="num">${pad(i+1)}</span>${balls(t)}<div class="pick-actions"><button class="icon ${saved?'marked':''}" data-star="${i}" title="${saved?'取消收藏':'收藏号码'}" aria-label="第${i+1}组${saved?'取消收藏':'收藏'}" aria-pressed="${saved}">${icon('star')}</button><button class="icon" data-copy="${i}" title="复制号码" aria-label="复制第${i+1}组">${icon('copy')}</button></div></div>`;
+  return `<div class="pick"><span class="num">${pad(i+1)}</span>${balls(t)}<div class="pick-actions"><button class="guard" data-guard="${i}">守号</button><button class="icon ${saved?'marked':''}" data-star="${i}" title="${saved?'取消收藏':'收藏号码'}" aria-label="第${i+1}组${saved?'取消收藏':'收藏'}" aria-pressed="${saved}">${icon('star')}</button><button class="icon" data-copy="${i}" title="复制号码" aria-label="复制第${i+1}组">${icon('copy')}</button></div></div>`;
  }).join('');
 }
 function picker() {
@@ -202,7 +202,7 @@ function render() {
  $$('#nav a').forEach(a=>a.classList.toggle('active',a.dataset.view===section));
  $('#coverage').textContent=`已载入 ${fmt(rows().length)} 期`;
  $('#savedCount').textContent=favorites.length||'';
- root.innerHTML=section==='research'?researchPage():section==='desk'?desk():section==='history'?history():test();
+ root.innerHTML=section==='keep'?keepPage():section==='research'?researchPage():section==='desk'?desk():section==='history'?history():test();
 }
 function picksOnly() {
  generate(); $('.picker').outerHTML=picker(); $('.mini').outerHTML=`<section class="card mini">${heading('flask','历史回测',`<a href="#test" class="link" data-action="quickTest">查看回测 ${icon('arrow')}</a>`)}${summary(true)}</section>`;
@@ -368,7 +368,7 @@ function researchPage(){
  <details><summary>模型如何选号</summary><p class="sub">贝叶斯法用 30 期均匀先验平滑近 100 期频率，同区排名与原始频次相同。马尔可夫法根据上期是否出现，估计本期出现的条件频率。指数衰减每期加入 5.5% 新信息。32 棵随机划分的树用上期状态、遗漏、近 10 期与 100 期频次、衰减值在线更新叶节点。融合取四项等权均值。每区选得分最高的号码，同分取较小号码，3D 按位计算。娱乐对照用上期月、日和期号末三位之和对 8 和 5 取余，生成卦数种子和五行权重。所有对照都只用此前信息。历史检验不能代替未来实测。</p></details></section>
  <section class="card report">${heading('spark','下期参考组合')}<div class="filters">${select('researchKey','模型',names2,current.key)}${select('amount','覆盖组数',{1:'1 组',3:'3 组',5:'5 组',10:'10 组'},amount)}${btn('copyResearch','复制全部','copy','secondary')}</div>
  <p class="sub">第一组来自所选方法。追加组合按区轮换剩余号码，尽量减少重复。回测只统计第一组。分散覆盖无法提高单注中奖概率。</p>
- ${list.map((t,i)=>`<div class="pick"><span class="num">${pad(i+1)}</span>${balls(t)}<button class="icon" style="margin-left:auto" data-rsave="${i}" aria-label="收藏第${i+1}组">${icon('star')}</button></div>`).join('')}</section>`;
+ ${list.map((t,i)=>`<div class="pick"><span class="num">${pad(i+1)}</span>${balls(t)}<button class="guard" style="margin-left:auto" data-guardr="${i}">守号</button><button class="icon" data-rsave="${i}" aria-label="收藏第${i+1}组">${icon('star')}</button></div>`).join('')}</section>`;
 }
 function currentResearch(){const r=Research.run(g,rows());return Research.cover(r,researchKey||r.best.key,amount)}
 actions.copyResearch=()=>copy(currentResearch().map(t=>textTicket(t)).join('\n'));
@@ -384,6 +384,7 @@ document.addEventListener('click',e=>{
  if(favorites.some(f=>keyOf(f.t,f.g)===keyOf(t)))return toast('这组号码已在收藏中');
  favorites.unshift({g,t,date:iso(),mode:'v2',after:rows().at(-1)[0]});saveStars();toast('已收藏，可在更新后核对');
 });
+const keepPage=initKeeper({root,game:()=>g,draws:rows,forecast:()=>tickets,research:currentResearch,modal,close:()=>dialog.close(),toast,esc,download,refresh:render});
 generate();render();
 })();
 
